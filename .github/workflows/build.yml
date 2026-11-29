@@ -21,6 +21,7 @@ jobs:
   libraries:
     name: Libraries (Gradle)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -37,9 +38,18 @@ jobs:
             exit 1
           fi
 
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: libraries-test-reports
+          path: |
+            java-arch-tests/build/reports/tests/
+            kotlin-arch-tests/build/reports/tests/
+
   example-maven:
     name: Example shop-maven
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: examples/shop-maven
@@ -53,9 +63,16 @@ jobs:
           cache-dependency-path: examples/shop-maven/pom.xml
       - run: ./mvnw --batch-mode test
 
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shop-maven-test-reports
+          path: examples/shop-maven/target/surefire-reports/
+
   example-gradle:
     name: Example shop-gradle
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: examples/shop-gradle
@@ -67,3 +84,9 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew build
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shop-gradle-test-reports
+          path: examples/shop-gradle/build/reports/tests/

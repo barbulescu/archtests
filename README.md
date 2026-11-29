@@ -42,7 +42,12 @@ The examples are standalone projects: `cd examples/shop-maven && ./mvnw test`, o
 ## Releasing to Maven Central
 
 `archtests-archunit` (from `java-arch-tests`) and `archtests-konsist` (from `kotlin-arch-tests`) are released
-together under the group `ch.barbulescu.archtests`. To release, push a tag on `main`:
+together under the group `ch.barbulescu.archtests`, with the
+[vanniktech maven-publish plugin](https://vanniktech.github.io/gradle-maven-publish-plugin/central/) to the
+[Central Portal](https://central.sonatype.com). The namespace `ch.barbulescu` is verified there through a DNS TXT
+record on `barbulescu.ch`. Central requires sources and javadoc jars, the POM metadata in the root
+`build.gradle.kts` and each module's `build.gradle.kts`, and GPG signatures. The build signs only when a key is
+given, so CI doesn't need one. To release, push a tag on `main`:
 
 ```bash
 git tag v0.1.0
@@ -60,3 +65,24 @@ The build files keep a `-SNAPSHOT` version. A release passes `-PreleaseVersion=X
 The repository secrets are `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), and
 `SIGNING_KEY`, `SIGNING_KEY_ID` and `SIGNING_KEY_PASSWORD` (the armored CI signing subkey, its short id and its
 passphrase). The public key must be on `keyserver.ubuntu.com` or `keys.openpgp.org`, where Central looks it up.
+
+To publish from a workstation instead, put the token and key in `~/.gradle/gradle.properties` (never in the
+repository):
+
+```properties
+mavenCentralUsername=<Central Portal user token name>
+mavenCentralPassword=<Central Portal user token password>
+signingInMemoryKeyId=<last 8 hex digits of the signing key id>
+signingInMemoryKeyPassword=<key passphrase>
+```
+
+```bash
+export ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --export-secret-keys --armor <key id>)"
+
+# Dry run: the .asc signatures, -sources.jar and -javadoc.jar appear next to the jars.
+./gradlew publishToMavenLocal -PreleaseVersion=0.1.0
+ls ~/.m2/repository/ch/barbulescu/archtests/*/0.1.0/
+
+# Uploads without releasing: click Publish (or Drop) under Deployments in the Portal.
+./gradlew publishToMavenCentral -PreleaseVersion=0.1.0
+```
