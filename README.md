@@ -36,21 +36,21 @@ Add them to the test classpath only:
 <dependency>
   <groupId>ch.barbulescu.archtests</groupId>
   <artifactId>archtests-archunit</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <scope>test</scope>
 </dependency>
 <dependency>
   <groupId>ch.barbulescu.archtests</groupId>
   <artifactId>archtests-konsist</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <scope>test</scope>
 </dependency>
 ```
 
 ```kotlin
 dependencies {
-    testImplementation("ch.barbulescu.archtests:archtests-archunit:0.1.0")
-    testImplementation("ch.barbulescu.archtests:archtests-konsist:0.1.0")
+    testImplementation("ch.barbulescu.archtests:archtests-archunit:0.2.0")
+    testImplementation("ch.barbulescu.archtests:archtests-konsist:0.2.0")
 }
 ```
 
