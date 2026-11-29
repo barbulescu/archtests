@@ -27,8 +27,30 @@ The skill works in GitHub Copilot (VS Code agent mode, Copilot CLI, cloud agent)
 
 Then ask the agent to "add architecture tests". It copies the selected rule sources into your project's test
 sources, where the copied code is yours to edit. Re-running it later compares your copies with the current
-catalog. If you would rather depend on the rules than copy them, they are also published to Maven Central as
-`ch.barbulescu.archtests:archtests-archunit` and `ch.barbulescu.archtests:archtests-konsist`.
+catalog. If you would rather depend on the rules than copy them, they are also published to Maven Central.
+Add them to the test classpath only:
+
+```xml
+<dependency>
+  <groupId>ch.barbulescu.archtests</groupId>
+  <artifactId>archtests-archunit</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>ch.barbulescu.archtests</groupId>
+  <artifactId>archtests-konsist</artifactId>
+  <version>0.1.0</version>
+  <scope>test</scope>
+</dependency>
+```
+
+```kotlin
+dependencies {
+    testImplementation("ch.barbulescu.archtests:archtests-archunit:0.1.0")
+    testImplementation("ch.barbulescu.archtests:archtests-konsist:0.1.0")
+}
+```
 
 ## Working on the catalog
 
@@ -60,7 +82,10 @@ Central reports the release as published, so a rejected deployment fails it. A p
 changed or deleted: fix mistakes with a new version.
 
 The build files keep a `-SNAPSHOT` version. A release passes `-PreleaseVersion=X.Y.Z`, which the root
-`build.gradle.kts` applies to every module, so releasing needs no version commits.
+`build.gradle.kts` applies to every module, so releasing needs no version commits. Last, the workflow runs
+`scripts/update-doc-versions.py X.Y.Z` on `main` and pushes the result, so the READMEs show the version just
+released. The commit says `[skip ci]`, because the build already ran on the tagged commit. The script changes only
+version numbers next to the libraries' coordinates, not examples like the `git tag` command above.
 
 The repository secrets are `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), and
 `SIGNING_KEY`, `SIGNING_KEY_ID` and `SIGNING_KEY_PASSWORD` (the armored CI signing subkey, its short id and its

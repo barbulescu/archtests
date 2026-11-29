@@ -72,3 +72,30 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+
+  # Makes the docs on main show the version just released (scripts/update-doc-versions.py).
+  # [skip ci]: the commit changes only docs, and the build already ran on the tagged commit.
+  update-docs:
+    name: Show ${{ needs.check-tag.outputs.version }} in the docs
+    needs: [check-tag, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - run: python3 scripts/update-doc-versions.py ${{ needs.check-tag.outputs.version }}
+
+      - name: Push to main
+        run: |
+          if git diff --quiet; then
+            echo "Docs already show ${{ needs.check-tag.outputs.version }}"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -qam "Show ${{ needs.check-tag.outputs.version }} in the docs [skip ci]"
+          git push -q origin HEAD:main
