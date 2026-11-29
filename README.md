@@ -76,6 +76,9 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
+Don't tag a commit whose message contains `[skip ci]`, such as the workflow's own docs commit: GitHub then skips
+every workflow for the tag push, and the release never starts. Tag a later commit instead.
+
 `.github/workflows/release.yml` then checks that the tag is `vX.Y.Z` and on `main`, runs the whole build on the
 tagged commit, and publishes both libraries as `X.Y.Z` with `publishAndReleaseToMavenCentral`. The job waits until
 Central reports the release as published, so a rejected deployment fails it. A published version can never be
