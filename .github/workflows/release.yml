@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a tag vX.Y.Z publishes archtests-archunit and archtests-konsist as version X.Y.Z to Maven Central, after
+# Pushing a tag vX.Y.Z publishes archtests-archunit, archtests-konsist and archtests-coupling-scanner as version X.Y.Z
+# to Maven Central, after
 # the whole build passes on the tagged commit. The build files keep their -SNAPSHOT version.
 on:
   push:
@@ -63,6 +64,7 @@ jobs:
       # the plugin's default 15-minute wait, so it waits 30.
       - run: >-
           ./gradlew :java-arch-tests:publishAndReleaseToMavenCentral :kotlin-arch-tests:publishAndReleaseToMavenCentral
+          :coupling-scanner:publishAndReleaseToMavenCentral
           -PreleaseVersion=${{ needs.check-tag.outputs.version }}
           -PmavenCentralDeploymentValidation=PUBLISHED
           -PSONATYPE_CLOSE_TIMEOUT_SECONDS=1800

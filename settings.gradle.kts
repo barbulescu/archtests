@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     }
 }
 
-include("java-arch-tests", "kotlin-arch-tests")
+include("java-arch-tests", "kotlin-arch-tests", "coupling-scanner")

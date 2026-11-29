@@ -1,11 +1,13 @@
 # Architecture tests with ArchUnit, Konsist and detekt
 
-A tested catalog of architecture rules, and an agent skill that picks the ones that fit a project and adds them.
+A tested catalog of architecture rules, an agent skill that picks the ones that fit a project and adds them, and a
+scanner that measures coupling in already-built projects.
 
 ```
 .
 ├── java-arch-tests        ArchUnit rule groups (bytecode, so Java and Kotlin), with fixture tests
 ├── kotlin-arch-tests      Konsist rule groups and detekt config fragments (Kotlin source), with fixture tests
+├── coupling-scanner       finds package tangles and coupling metrics in published jars, no build needed
 ├── skills
 │   └── architecture-tests agent skill: inspects a project, recommends rules, copies them in, generates the tests
 ├── examples
@@ -52,19 +54,42 @@ dependencies {
 }
 ```
 
+## Measuring coupling across projects
+
+Rules keep coupling from growing. To see where it already is, `coupling-scanner` reads compiled code (a jar or war
+from a Maven repository, a Spring Boot fat jar, or class directories), so projects can be checked without building
+them or changing them. For each root package it reports tangles (packages that all depend on each other), the
+cheapest set of dependencies to cut to untangle each one, Martin's and Lakos's coupling metrics, and hub classes,
+as JSON:
+
+```kotlin
+dependencies {
+    implementation("ch.barbulescu.archtests:archtests-coupling-scanner:0.2.0")
+}
+```
+
+```kotlin
+val result = CouplingScanner.scan(listOf(Path.of("billing-1.4.0.jar")), ScanConfig(rootPrefix = "com.acme"))
+Files.writeString(Path.of("billing.json"), Json.write(result))
+```
+
+It also runs from the command line. See [`coupling-scanner/README.md`](coupling-scanner/README.md) for the
+options, what each metric means, and what bytecode can't show. A tangle the scanner finds can then be kept from
+coming back with the cycle rules from the catalog (`CycleRules`, frozen with `FreezingArchRule`).
+
 ## Working on the catalog
 
 Every rule takes a root package and checks only that package and its sub-packages; other package parameters are
 relative to it (`"web"` is `<root>.web..`). Each rule's tests include fixtures outside the root that must be ignored.
 
-`./gradlew build` runs every rule against its fixtures (JDK 21+). After changing a rule, run
+`./gradlew build` runs every rule against its fixtures, and the scanner's tests (JDK 21+). After changing a rule, run
 `./gradlew bundleSkill` to refresh the skill's copy in `skills/architecture-tests/rules/`; CI fails if it is stale.
 The examples are standalone projects: `cd examples/shop-maven && ./mvnw test`, or `cd examples/shop-gradle && ./gradlew test`.
 
 ## Releasing to Maven Central
 
-`archtests-archunit` (from `java-arch-tests`) and `archtests-konsist` (from `kotlin-arch-tests`) are released
-together under the group `ch.barbulescu.archtests`, with the
+`archtests-archunit` (from `java-arch-tests`), `archtests-konsist` (from `kotlin-arch-tests`) and
+`archtests-coupling-scanner` (from `coupling-scanner`) are released together under the group `ch.barbulescu.archtests`, with the
 [vanniktech maven-publish plugin](https://vanniktech.github.io/gradle-maven-publish-plugin/central/) to the
 [Central Portal](https://central.sonatype.com). The namespace `ch.barbulescu` is verified there through a DNS TXT
 record on `barbulescu.ch`. Central requires sources and javadoc jars, the POM metadata in the root
@@ -80,7 +105,7 @@ Don't tag a commit whose message contains `[skip ci]`, such as the workflow's ow
 every workflow for the tag push, and the release never starts. Tag a later commit instead.
 
 `.github/workflows/release.yml` then checks that the tag is `vX.Y.Z` and on `main`, runs the whole build on the
-tagged commit, and publishes both libraries as `X.Y.Z` with `publishAndReleaseToMavenCentral`. The job waits until
+tagged commit, and publishes all three libraries as `X.Y.Z` with `publishAndReleaseToMavenCentral`. The job waits until
 Central reports the release as published, so a rejected deployment fails it. A published version can never be
 changed or deleted: fix mistakes with a new version.
 

@@ -10,13 +10,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = ["README.md", "java-arch-tests/README.md", "kotlin-arch-tests/README.md"]
+DOCS = ["README.md", "java-arch-tests/README.md", "kotlin-arch-tests/README.md", "coupling-scanner/README.md"]
 VERSION = r"\d+\.\d+\.\d+"
 PATTERNS = [
     # <artifactId>archtests-archunit</artifactId> followed by <version>
-    rf"(<artifactId>archtests-(?:archunit|konsist)</artifactId>\s*<version>){VERSION}(</version>)",
+    rf"(<artifactId>archtests-(?:archunit|konsist|coupling-scanner)</artifactId>\s*<version>){VERSION}(</version>)",
     # ch.barbulescu.archtests:archtests-archunit:0.1.0
-    rf"(ch\.barbulescu\.archtests:archtests-(?:archunit|konsist):){VERSION}()",
+    rf"(ch\.barbulescu\.archtests:archtests-(?:archunit|konsist|coupling-scanner):){VERSION}()",
 ]
 
 if len(sys.argv) != 2 or not re.fullmatch(VERSION, sys.argv[1]):
