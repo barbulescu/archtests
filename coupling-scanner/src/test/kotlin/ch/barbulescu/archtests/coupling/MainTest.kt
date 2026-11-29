@@ -34,6 +34,15 @@ class MainTest {
     }
 
     @Test
+    fun `json tree holds plain values only, for embedding in another json`() {
+        val result = ScanResult(inputs = listOf("app.jar"), classCount = 3, roots = emptyList())
+        val tree = Json.toMap(result)
+        assertEquals(1, tree["schemaVersion"])
+        assertEquals(listOf("app.jar"), tree["inputs"])
+        assertEquals(emptyList<Any>(), tree["roots"])
+    }
+
+    @Test
     fun `json escapes strings and writes empty collections inline`() {
         val json = Json.write(ScanResult(inputs = listOf("a \"b\"\\c"), classCount = 0, roots = emptyList()))
         assertTrue(json.contains("\"schemaVersion\": 1"))

@@ -11,14 +11,18 @@ For each root package, e.g. `com.acme.billing`, it reports:
   dozens of distinct cycles. Each tangle is found at two levels, top-level slices (`<root>.<name>` with their
   sub-packages) and single packages.
 - **The cheapest cut** through each tangle: a small set of slice-to-slice edges, light ones preferred, whose
-  removal breaks every cycle in it. An edge's weight is the number of distinct class pairs behind it, and each
-  edge keeps a few class-level dependencies as evidence, with source file and line. A tangle often hangs on one
-  wrong-way edge backed by a single class, which is where a fix starts.
+  removal breaks every cycle in it. An edge's weight is the number of distinct pairs of top-level classes behind
+  it, and each edge keeps a few class-level dependencies as evidence, with source file and line. A tangle often
+  hangs on one wrong-way edge backed by a single class, which is where a fix starts.
+- **What to change** for each edge of a cut: the fewest changes that together remove every class pair behind it,
+  each with its reason and evidence (see [Suggestions](#suggestions)).
 - **Martin's metrics** per top-level slice: afferent and efferent coupling, instability, abstractness and the
   distance from the main sequence.
 - **Lakos's NCCD** over top-level classes: one number per root that compares across project sizes. Above 1
   means more coupled than a balanced tree of the same size.
-- **Hubs**: classes that many others use and that use many others.
+- **Hubs**: classes that many others use and that use many others, with their users per slice, which shows
+  where to split them.
+- **A summary** per root with the headline numbers, for overviews of many projects.
 
 Only dependencies between classes inside the root count. Classes in nested jars (`BOOT-INF/lib`,
 `WEB-INF/lib`) are other projects and are not read, nor are multi-release copies under `META-INF/versions`.
@@ -38,7 +42,11 @@ val result = CouplingScanner.scan(
     ScanConfig(rootPrefix = "com.acme"),     // or roots = listOf("com.acme.billing")
 )
 Files.writeString(Path.of("billing.json"), Json.write(result))
+Files.writeString(Path.of("billing.md"), Markdown.write(result))
 ```
+
+To embed the result in a JSON file of your own, `Json.toMap(result)` (or `Json.toMap(root)` for one root) gives the
+same content as nested maps, lists, strings and numbers, which any JSON library writes as it is.
 
 Scan all jars of one project together: slices can be tangled across the modules of a build even though the
 modules themselves can't be.
@@ -59,8 +67,38 @@ java -cp "<scanner jar and its dependencies>" ch.barbulescu.archtests.coupling.M
 | `--exclude <package>` | Leaves out a package and its sub-packages; repeatable |
 | `--max-evidence <n>` | Class-level dependencies kept per edge (default 5) |
 | `--out <file>` | Writes the JSON there instead of stdout |
+| `--markdown <file>` | Also writes a report for people: the tangles with what to change, slice metrics, hubs |
 
 It prints one summary line per root to stderr and exits with 0 whenever the scan ran, whatever it found.
+
+## Suggestions
+
+For each edge of a cut, from slice S to slice T, the scanner looks at the class pairs behind it and proposes the
+change that removes them with the fewest classes touched:
+
+| Kind | When | Change |
+|---|---|---|
+| `MOVE_ORIGIN` | The origin class uses T more than its own S, and nothing in S uses it | Move it to T |
+| `MOVE_TARGET` | The target class is used only from S and uses nothing else in T | Move it to S |
+| `MOVE_INTERFACE` | The target is an interface | Move it to S, the side that uses it; implementations stay in T |
+| `EXTRACT` | The target is plain data (enum, record, exception, fields and accessors only) or a static utility | Move it to a package both can depend on |
+| `INVERT` | Otherwise: the origin calls behaviour of the target | Define an interface in S, implement it in T, inject it |
+
+When several candidates cover the same pairs, the one that removes the most pairs wins, so moving one misplaced class
+beats moving each of its targets. These are heuristics on bytecode: they point at the classes to look at and the
+likely fix, and the owner of the code decides.
+
+## Showing the results in a web page
+
+[`prompts/coupling-report.prompt.md`](prompts/coupling-report.prompt.md) is a prompt for GitHub Copilot (or any
+coding agent) that builds or updates HTML and JavaScript views of the JSON: it explains every field, how to read it,
+and which views to build. It describes the JSON of this version of the scanner (`schemaVersion` in its header), and a
+test fails when a field is added without explaining it there, so each release ships a prompt that matches its JSON.
+The prompt is also inside the jar: `Prompt.visualization()` returns it, so a tool that publishes the results can
+publish the matching prompt next to them.
+
+In VS Code, copy it to `.github/prompts/` of the repository with the templates and run `/coupling-report` in
+Copilot Chat.
 
 ## What bytecode can't show
 

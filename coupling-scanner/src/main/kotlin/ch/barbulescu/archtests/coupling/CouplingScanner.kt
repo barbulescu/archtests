@@ -79,16 +79,19 @@ object CouplingScanner {
         val topLevel = { packageName: String ->
             packageName.removePrefix(root).removePrefix(".").substringBefore('.').takeIf { it.isNotEmpty() }?.let { "$root.$it" }
         }
+        val pairs = dependencies.map { outer(it.origin) to outer(it.target) }.filter { (a, b) -> a != b }.toSet()
+        val index = ClassIndex(classes, pairs)
+        val context = { level: Level, sliceOf: (String) -> String? -> LevelContext(level, root, classes, dependencies, index, sliceOf, config) }
         return RootResult(
             root = root,
             classCount = classes.size,
             levels = listOf(
-                level(Level.TOP_LEVEL, classes, dependencies, topLevel, config),
-                level(Level.PACKAGE, classes, dependencies, { it }, config),
+                level(context(Level.TOP_LEVEL, topLevel)),
+                level(context(Level.PACKAGE) { it }),
             ),
             slices = sliceMetrics(classes, dependencies, topLevel),
-            nccd = Graphs.normalizedCumulativeComponentDependency(classGraph(classes, dependencies)),
-            hubs = hubs(dependencies, config.maxHubs),
+            nccd = Graphs.normalizedCumulativeComponentDependency(classGraph(classes, pairs)),
+            hubs = hubs(pairs, config.maxHubs) { topLevel(packageOf(it)) ?: root },
         )
     }
 
@@ -98,13 +101,18 @@ object CouplingScanner {
         val dependency: Dependency,
     )
 
-    private fun level(
-        level: Level,
-        classes: List<JavaClass>,
-        dependencies: List<ClassDependency>,
-        sliceOf: (String) -> String?,
-        config: ScanConfig,
-    ): LevelResult {
+    /** One level's view of a root: [sliceOf] maps a package name to its slice, or null for none. */
+    private class LevelContext(
+        val level: Level,
+        val root: String,
+        val classes: List<JavaClass>,
+        val dependencies: List<ClassDependency>,
+        val index: ClassIndex,
+        val sliceOf: (String) -> String?,
+        val config: ScanConfig,
+    )
+
+    private fun level(context: LevelContext): LevelResult = with(context) {
         val edges = dependencies
             .mapNotNull { d ->
                 val from = sliceOf(d.origin.packageName) ?: return@mapNotNull null
@@ -113,11 +121,14 @@ object CouplingScanner {
             }
             .groupBy({ (from, to, _) -> from to to }, { it.third })
             .map { (key, deps) ->
+                // One dependency per class pair first, so the evidence shows as many different classes as it can.
+                val byPair = deps.sortedBy { it.dependency.description }.groupBy { outer(it.origin) to outer(it.target) }
                 Edge(
                     from = key.first,
                     to = key.second,
-                    weight = deps.map { it.origin.name to it.target.name }.distinct().size,
-                    evidence = deps.sortedBy { it.dependency.description }.take(config.maxEvidence).map { it.evidence() },
+                    weight = byPair.size,
+                    evidence = (byPair.values.map { it.first() } + byPair.values.flatMap { it.drop(1) })
+                        .take(config.maxEvidence).map { it.evidence() },
                 )
             }
         val graph = edges.groupBy { it.from }.mapValues { (_, out) -> out.map { it.to }.toSet() }
@@ -128,13 +139,24 @@ object CouplingScanner {
                 Tangle(
                     slices = members.sorted(),
                     edges = inside,
-                    cut = Graphs.cheapestCut(inside, Edge::from, Edge::to, Edge::weight),
+                    cut = Graphs.cheapestCut(inside, Edge::from, Edge::to, Edge::weight).map { it.withSuggestions(context) },
                 )
             }
             .sortedWith(compareByDescending<Tangle> { it.slices.size }.thenBy { it.slices.first() })
         val sliceCount = (classes.mapNotNull { sliceOf(it.packageName) } + edges.flatMap { listOf(it.from, it.to) }).toSet().size
-        return LevelResult(level, sliceCount, tangles)
+        LevelResult(level, sliceCount, tangles)
     }
+
+    private fun Edge.withSuggestions(context: LevelContext): Edge = with(context) {
+        val classSlice = { className: String -> sliceOf(packageOf(className)) }
+        val byPair = dependencies
+            .filter { classSlice(outer(it.origin)) == from && classSlice(outer(it.target)) == to }
+            .sortedBy { it.dependency.description }
+            .groupBy { outer(it.origin) to outer(it.target) }
+        copy(suggestions = Suggestions.forEdge(from, to, byPair.keys, index, classSlice, root) { byPair[it]?.first()?.evidence() })
+    }
+
+    private fun packageOf(className: String): String = className.substringBeforeLast('.', "")
 
     private fun ClassDependency.evidence() = Evidence(
         originClass = origin.name,
@@ -178,22 +200,23 @@ object CouplingScanner {
     /** Nested classes count with their top-level class, so `Order$Line` adds to `Order`. */
     private fun outer(javaClass: JavaClass): String = javaClass.name.substringBefore('$')
 
-    private fun classGraph(classes: List<JavaClass>, dependencies: List<ClassDependency>): Map<String, Set<String>> {
+    private fun classGraph(classes: List<JavaClass>, pairs: Set<Pair<String, String>>): Map<String, Set<String>> {
         val graph = classes.associate { outer(it) to mutableSetOf<String>() }.toMutableMap()
-        for (d in dependencies) {
-            val from = outer(d.origin)
-            val to = outer(d.target)
-            if (from != to) graph.getOrPut(from) { mutableSetOf() } += to
-        }
+        for ((from, to) in pairs) graph.getOrPut(from) { mutableSetOf() } += to
         return graph
     }
 
-    private fun hubs(dependencies: List<ClassDependency>, max: Int): List<Hub> {
-        val pairs = dependencies.map { outer(it.origin) to outer(it.target) }.filter { (a, b) -> a != b }.distinct()
+    private fun hubs(pairs: Set<Pair<String, String>>, max: Int, sliceOf: (String) -> String): List<Hub> {
         val fanOut = pairs.groupingBy { it.first }.eachCount()
         val fanIn = pairs.groupingBy { it.second }.eachCount()
+        val users = pairs.groupBy({ it.second }, { it.first })
         return (fanIn.keys intersect fanOut.keys)
-            .map { Hub(it, fanIn.getValue(it), fanOut.getValue(it)) }
+            .map { name ->
+                val bySlice = users.getValue(name).groupingBy(sliceOf).eachCount()
+                    .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .associate { it.key to it.value }
+                Hub(name, fanIn.getValue(name), fanOut.getValue(name), bySlice)
+            }
             .sortedWith(compareByDescending<Hub> { it.fanIn.toLong() * it.fanOut }.thenBy { it.className })
             .take(max)
     }

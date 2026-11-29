@@ -49,6 +49,30 @@ class CouplingScannerTest {
         assertEquals("$root.billing.InvoiceService", evidence.originClass)
         assertEquals("$root.orders.Order", evidence.targetClass)
         assertEquals("InvoiceService.java", evidence.sourceFile)
+        // Order has fields only, so it is plain data that both sides can share.
+        assertEquals(SuggestionKind.EXTRACT, cut.suggestions.single().kind)
+    }
+
+    @Test
+    fun `summary gives the headline numbers`() {
+        val summary = scanDir().summary
+        assertEquals(1, summary.topLevelTangles)
+        assertEquals(2, summary.topLevelSlicesInTangles)
+        assertEquals(3, summary.topLevelSlices)
+        assertEquals(2, summary.packageTangles)
+        assertEquals(1, summary.classPairsToCut)
+    }
+
+    @Test
+    fun `markdown names the change and where to make it`() {
+        val markdown = Markdown.write(CouplingScanner.scan(listOf(classesDir), config))
+        assertTrue(markdown.contains("# Coupling in `$root`"), markdown)
+        assertTrue(markdown.contains("2 of 3 top-level slices are in 1 tangle."), markdown)
+        assertTrue(markdown.contains("- **`billing` → `orders`** (1 class pair)"), markdown)
+        assertTrue(markdown.contains("  - **Extract**: Order is plain data (data class) used on both sides"), markdown)
+        assertTrue(markdown.contains("    - `InvoiceService.java` Method <billing.InvoiceService.bill(orders.Order)> has parameter of type <orders.Order>"), markdown)
+        // The package-level tangle that matches a top-level one is not repeated.
+        assertTrue(markdown.contains("### 1. `orders.api`, `orders.internal`"), markdown)
     }
 
     @Test
@@ -83,7 +107,7 @@ class CouplingScannerTest {
     @Test
     fun `hubs are classes that are both used and using`() {
         val top = scanDir().hubs.first()
-        assertEquals(Hub("$root.orders.Order", fanIn = 2, fanOut = 2), top)
+        assertEquals(Hub("$root.orders.Order", fanIn = 2, fanOut = 2, usedBySlices = mapOf("$root.billing" to 1, "$root.orders" to 1)), top)
         assertTrue(scanDir().nccd!! > 0)
     }
 
@@ -97,7 +121,7 @@ class CouplingScannerTest {
     @Test
     fun `roots are detected from a prefix`() {
         val result = CouplingScanner.scan(listOf(classesDir), ScanConfig(rootPrefix = fixtures))
-        assertEquals(listOf("$fixtures.other", root), result.roots.map { it.root })
+        assertEquals(listOf("$fixtures.other", root, "$fixtures.suggest"), result.roots.map { it.root })
     }
 
     @Test

@@ -23,6 +23,11 @@ tasks.test {
     useJUnitPlatform()
 }
 
+// The prompt that explains the JSON ships in the jar, so a tool can publish the one matching the scanner it runs.
+tasks.processResources {
+    from("prompts") { into("ch/barbulescu/archtests/coupling") }
+}
+
 mavenPublishing {
     coordinates(artifactId = "archtests-coupling-scanner")
     pom {

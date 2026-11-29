@@ -1,9 +1,19 @@
 package ch.barbulescu.archtests.coupling
 
-/** Writes a [ScanResult] as JSON. Hand-written, so the scanner has no dependency besides ArchUnit. */
+/**
+ * Writes a [ScanResult] as JSON. Hand-written, so the scanner has no dependency besides ArchUnit.
+ *
+ * [toMap] gives the same content as a tree of maps, lists, strings, numbers, booleans and nulls, for a tool
+ * that embeds the result in its own JSON with whatever JSON library it uses.
+ */
 object Json {
 
-    fun write(result: ScanResult): String = StringBuilder().also { value(it, result.toJson(), 0) }.append('\n').toString()
+    fun write(result: ScanResult): String = StringBuilder().also { value(it, toMap(result), 0) }.append('\n').toString()
+
+    fun toMap(result: ScanResult): Map<String, Any?> = result.toJson()
+
+    /** One root on its own, e.g. to store each root of a multi-root project under its package name. */
+    fun toMap(root: RootResult): Map<String, Any?> = root.toJson()
 
     private fun ScanResult.toJson() = mapOf(
         "schemaVersion" to schemaVersion,
@@ -16,9 +26,21 @@ object Json {
         "root" to root,
         "classCount" to classCount,
         "nccd" to nccd,
+        "summary" to summary.let {
+            mapOf(
+                "topLevelSlices" to it.topLevelSlices,
+                "topLevelTangles" to it.topLevelTangles,
+                "topLevelSlicesInTangles" to it.topLevelSlicesInTangles,
+                "largestTopLevelTangle" to it.largestTopLevelTangle,
+                "packages" to it.packages,
+                "packageTangles" to it.packageTangles,
+                "packagesInTangles" to it.packagesInTangles,
+                "classPairsToCut" to it.classPairsToCut,
+            )
+        },
         "levels" to levels.map { it.toJson() },
         "slices" to slices.map { it.toJson() },
-        "hubs" to hubs.map { mapOf("className" to it.className, "fanIn" to it.fanIn, "fanOut" to it.fanOut) },
+        "hubs" to hubs.map { mapOf("className" to it.className, "fanIn" to it.fanIn, "fanOut" to it.fanOut, "usedBySlices" to it.usedBySlices) },
     )
 
     private fun LevelResult.toJson() = mapOf(
@@ -32,15 +54,18 @@ object Json {
         "from" to from,
         "to" to to,
         "weight" to weight,
-        "evidence" to evidence.map {
-            mapOf(
-                "originClass" to it.originClass,
-                "targetClass" to it.targetClass,
-                "description" to it.description,
-                "sourceFile" to it.sourceFile,
-                "line" to it.line,
-            )
+        "evidence" to evidence.map { it.toJson() },
+        "suggestions" to suggestions.map {
+            mapOf("kind" to it.kind.name, "classes" to it.classes, "removes" to it.removes, "reason" to it.reason, "evidence" to it.evidence.map { e -> e.toJson() })
         },
+    )
+
+    private fun Evidence.toJson() = mapOf(
+        "originClass" to originClass,
+        "targetClass" to targetClass,
+        "description" to description,
+        "sourceFile" to sourceFile,
+        "line" to line,
     )
 
     private fun SliceMetrics.toJson() = mapOf(

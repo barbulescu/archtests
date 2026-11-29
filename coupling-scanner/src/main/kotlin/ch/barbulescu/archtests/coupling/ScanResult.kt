@@ -20,6 +20,35 @@ data class RootResult(
     val nccd: Double?,
     /** Classes that many others use and that use many others, most coupled first. */
     val hubs: List<Hub>,
+) {
+    /** The headline numbers, for an overview of many projects. */
+    val summary: RootSummary
+        get() {
+            val top = levels.single { it.level == Level.TOP_LEVEL }
+            val packages = levels.single { it.level == Level.PACKAGE }
+            return RootSummary(
+                topLevelSlices = top.sliceCount,
+                topLevelTangles = top.tangles.size,
+                topLevelSlicesInTangles = top.slicesInTangles,
+                largestTopLevelTangle = top.tangles.maxOfOrNull { it.slices.size } ?: 0,
+                packages = packages.sliceCount,
+                packageTangles = packages.tangles.size,
+                packagesInTangles = packages.slicesInTangles,
+                classPairsToCut = top.tangles.sumOf { t -> t.cut.sumOf { it.weight } },
+            )
+        }
+}
+
+/** [classPairsToCut]: class pairs behind the cut edges of all top-level tangles, a rough measure of the work. */
+data class RootSummary(
+    val topLevelSlices: Int,
+    val topLevelTangles: Int,
+    val topLevelSlicesInTangles: Int,
+    val largestTopLevelTangle: Int,
+    val packages: Int,
+    val packageTangles: Int,
+    val packagesInTangles: Int,
+    val classPairsToCut: Int,
 )
 
 enum class Level {
@@ -48,14 +77,48 @@ data class Tangle(
     val cut: List<Edge>,
 )
 
-/** All dependencies from one slice to another. [weight] counts distinct (origin class, target class) pairs. */
+/**
+ * All dependencies from one slice to another. [weight] counts distinct (origin class, target class) pairs of
+ * top-level classes, nested classes counted with theirs.
+ */
 data class Edge(
     val from: String,
     val to: String,
     val weight: Int,
     /** A sample of the class-level dependencies behind this edge, at most the configured number. */
     val evidence: List<Evidence>,
+    /** For edges of a tangle's cut: the fewest changes that together remove every class pair behind the edge. */
+    val suggestions: List<Suggestion> = emptyList(),
 )
+
+/**
+ * A change that removes [removes] of the class pairs behind an edge. [classes] are the classes to change,
+ * [evidence] one class-level dependency for each of the first pairs it removes.
+ */
+data class Suggestion(
+    val kind: SuggestionKind,
+    val classes: List<String>,
+    val removes: Int,
+    val reason: String,
+    val evidence: List<Evidence> = emptyList(),
+)
+
+enum class SuggestionKind {
+    /** The origin class is used only by the target slice and uses it more than its own: it belongs there. */
+    MOVE_ORIGIN,
+
+    /** The target class is used only by the source slice and doesn't use its own slice: it belongs in the source. */
+    MOVE_TARGET,
+
+    /** The target is an interface: it moves to the source slice that uses it, its implementations stay. */
+    MOVE_INTERFACE,
+
+    /** The target is plain data or a static utility used by both slices: it moves to a package both can depend on. */
+    EXTRACT,
+
+    /** The origin uses behaviour of the target: an interface in the source slice, implemented in the target. */
+    INVERT,
+}
 
 data class Evidence(
     val originClass: String,
@@ -80,9 +143,13 @@ data class SliceMetrics(
     val distance: Double,
 )
 
-/** A top-level class (nested classes counted with it) and the number of distinct classes it is used by and uses. */
+/**
+ * A top-level class (nested classes counted with it) and the number of distinct classes it is used by and uses.
+ * [usedBySlices] counts its users per top-level slice: callers that cluster by slice show how to split it.
+ */
 data class Hub(
     val className: String,
     val fanIn: Int,
     val fanOut: Int,
+    val usedBySlices: Map<String, Int> = emptyMap(),
 )

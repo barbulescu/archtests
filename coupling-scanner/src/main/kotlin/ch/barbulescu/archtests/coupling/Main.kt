@@ -7,9 +7,11 @@ import java.nio.file.Path
 import kotlin.system.exitProcess
 
 private const val USAGE = """usage: coupling-scan (--root <package> ... | --root-prefix <package> [--root-depth <n>])
-                     [--exclude <package> ...] [--max-evidence <n>] [--out <file>] <jar|war|class directory>...
+                     [--exclude <package> ...] [--max-evidence <n>] [--out <file>] [--markdown <file>]
+                     <jar|war|class directory>...
 
 Prints a JSON report of package tangles and coupling metrics per root package, to --out or stdout.
+--markdown also writes a report for people, with what to change to break each tangle.
 --root-prefix com.acme finds the roots itself: every package one segment below the prefix, unless
 --root-depth says how many segments a root has. --exclude leaves out a package and its sub-packages,
 such as shaded libraries or generated code."""
@@ -26,6 +28,7 @@ fun main(args: Array<String>) {
     val result = CouplingScanner.scan(parsed.inputs, parsed.config)
     val json = Json.write(result)
     if (parsed.out == null) print(json) else Files.writeString(parsed.out, json)
+    parsed.markdown?.let { Files.writeString(it, Markdown.write(result)) }
     result.roots.forEach { root ->
         val top = root.levels.first { it.level == Level.TOP_LEVEL }
         System.err.println("${root.root}: ${root.classCount} classes, ${top.tangles.size} tangles (${top.slicesInTangles} of ${top.sliceCount} top-level slices)")
@@ -33,7 +36,7 @@ fun main(args: Array<String>) {
     if (result.roots.isEmpty()) System.err.println("No root package found in ${result.classCount} classes")
 }
 
-internal class Arguments(val config: ScanConfig, val inputs: List<Path>, val out: Path?)
+internal class Arguments(val config: ScanConfig, val inputs: List<Path>, val out: Path?, val markdown: Path? = null)
 
 internal fun parse(args: List<String>): Arguments {
     val roots = mutableListOf<String>()
@@ -42,6 +45,7 @@ internal fun parse(args: List<String>): Arguments {
     var depth: Int? = null
     var maxEvidence = ScanConfig().maxEvidence
     var out: Path? = null
+    var markdown: Path? = null
     val inputs = mutableListOf<Path>()
     val remaining = ArrayDeque(args)
     fun value(option: String) = remaining.removeFirstOrNull() ?: throw IllegalArgumentException("$option needs a value")
@@ -54,6 +58,7 @@ internal fun parse(args: List<String>): Arguments {
             "--root-depth" -> depth = number(arg)
             "--max-evidence" -> maxEvidence = number(arg)
             "--out" -> out = Path.of(value(arg))
+            "--markdown" -> markdown = Path.of(value(arg))
             else -> {
                 if (arg.startsWith("--")) throw IllegalArgumentException("Unknown option $arg")
                 inputs.add(Path.of(arg).also { require(Files.exists(it)) { "No such file or directory: $arg" } })
@@ -67,5 +72,6 @@ internal fun parse(args: List<String>): Arguments {
         config = defaults.copy(roots = roots, rootDepth = depth ?: defaults.rootDepth, excludes = excludes, maxEvidence = maxEvidence),
         inputs = inputs,
         out = out,
+        markdown = markdown,
     )
 }

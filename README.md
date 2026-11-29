@@ -59,8 +59,8 @@ dependencies {
 Rules keep coupling from growing. To see where it already is, `coupling-scanner` reads compiled code (a jar or war
 from a Maven repository, a Spring Boot fat jar, or class directories), so projects can be checked without building
 them or changing them. For each root package it reports tangles (packages that all depend on each other), the
-cheapest set of dependencies to cut to untangle each one, Martin's and Lakos's coupling metrics, and hub classes,
-as JSON:
+cheapest set of dependencies to cut to untangle each one with what to change (move, extract or invert which
+classes), Martin's and Lakos's coupling metrics, and hub classes, as JSON or a Markdown report:
 
 ```kotlin
 dependencies {
@@ -74,7 +74,9 @@ Files.writeString(Path.of("billing.json"), Json.write(result))
 ```
 
 It also runs from the command line. See [`coupling-scanner/README.md`](coupling-scanner/README.md) for the
-options, what each metric means, and what bytecode can't show. A tangle the scanner finds can then be kept from
+options, what each metric and suggestion means, and what bytecode can't show. To show the JSON in web pages,
+[`coupling-scanner/prompts/coupling-report.prompt.md`](coupling-scanner/prompts/coupling-report.prompt.md) is a
+Copilot prompt that explains every field and the views to build; it is kept in step with the JSON of each release. A tangle the scanner finds can then be kept from
 coming back with the cycle rules from the catalog (`CycleRules`, frozen with `FreezingArchRule`).
 
 ## Working on the catalog
