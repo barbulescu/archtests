@@ -16,7 +16,10 @@ Prints a JSON report of package tangles and coupling metrics per root package, t
 --root-depth says how many segments a root has. --exclude leaves out a package and its sub-packages,
 such as shaded libraries or generated code."""
 
-/** Command line entry point. Exit code 0 means the scan ran, whatever it found; 2 means bad arguments. */
+/**
+ * Command line entry point. Exit code 0 means the scan ran, whatever it found, even if some inputs were
+ * unreadable (they are listed in the result); 1 means no input could be read; 2 means bad arguments.
+ */
 fun main(args: Array<String>) {
     val parsed = try {
         parse(args.toList())
@@ -34,6 +37,8 @@ fun main(args: Array<String>) {
         System.err.println("${root.root}: ${root.classCount} classes, ${top.tangles.size} tangles (${top.slicesInTangles} of ${top.sliceCount} top-level slices)")
     }
     if (result.roots.isEmpty()) System.err.println("No root package found in ${result.classCount} classes")
+    result.inputs.filter { it.error != null }.forEach { System.err.println("Skipped ${it.name}: ${it.error}") }
+    if (result.inputs.all { it.error != null }) exitProcess(1)
 }
 
 internal class Arguments(val config: ScanConfig, val inputs: List<Path>, val out: Path?, val markdown: Path? = null)
@@ -61,7 +66,7 @@ internal fun parse(args: List<String>): Arguments {
             "--markdown" -> markdown = Path.of(value(arg))
             else -> {
                 if (arg.startsWith("--")) throw IllegalArgumentException("Unknown option $arg")
-                inputs.add(Path.of(arg).also { require(Files.exists(it)) { "No such file or directory: $arg" } })
+                inputs.add(Path.of(arg))
             }
         }
     }

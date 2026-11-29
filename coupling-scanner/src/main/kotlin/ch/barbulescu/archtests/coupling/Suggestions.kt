@@ -29,7 +29,7 @@ internal class ClassIndex(classes: List<JavaClass>, pairs: Collection<Pair<Strin
             javaClass.isAnnotation -> "annotation"
             javaClass.isEnum -> "enum"
             javaClass.isRecord -> "record"
-            javaClass.isAssignableTo(Throwable::class.java) -> "exception"
+            isThrowable(javaClass) -> "exception"
             javaClass.isInterface || JavaModifier.ABSTRACT in javaClass.modifiers -> null
             javaClass.methods.all { JavaModifier.SYNTHETIC in it.modifiers || JavaModifier.BRIDGE in it.modifiers || ACCESSOR.matches(it.name) } -> "data class"
             javaClass.methods.any { JavaModifier.STATIC !in it.modifiers && JavaModifier.SYNTHETIC !in it.modifiers }.not() &&
@@ -39,11 +39,28 @@ internal class ClassIndex(classes: List<JavaClass>, pairs: Collection<Pair<Strin
         }
     }
 
+    /**
+     * Walks the superclass names: JDK and library classes are not imported, so their own superclasses are unknown.
+     * A superclass chain that leaves the import at a class named `...Exception` or `...Error` counts too.
+     */
+    private fun isThrowable(javaClass: JavaClass): Boolean {
+        var current: JavaClass? = javaClass
+        while (current != null) {
+            if (current.name in THROWABLES) return true
+            val superclass = current.rawSuperclass.orElse(null)
+            if (superclass == null && current !== javaClass) return current.simpleName.endsWith("Exception") || current.simpleName.endsWith("Error")
+            current = superclass
+        }
+        return false
+    }
+
     /** A Kotlin `object`: its single instance sits in a static field `INSTANCE` of its own type. */
     private fun isKotlinObject(javaClass: JavaClass): Boolean =
         javaClass.fields.any { it.name == "INSTANCE" && JavaModifier.STATIC in it.modifiers && it.rawType == javaClass }
 
     companion object {
+        private val THROWABLES = setOf("java.lang.Throwable", "java.lang.Exception", "java.lang.RuntimeException", "java.lang.Error")
+
         /** Getters, setters, withers, and what Kotlin data classes and Java records generate. */
         private val ACCESSOR = Regex("""(get|is|set|has|with)[A-Z_].*|component\d+|copy(\${"$"}default)?|equals|hashCode|toString|values|valueOf|entries""")
 

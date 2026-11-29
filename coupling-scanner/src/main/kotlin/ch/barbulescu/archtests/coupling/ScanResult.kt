@@ -2,16 +2,45 @@ package ch.barbulescu.archtests.coupling
 
 /** Everything one scan found. [schemaVersion] changes only when a field changes meaning or goes away. */
 data class ScanResult(
-    val inputs: List<String>,
+    val inputs: List<InputResult>,
     val classCount: Int,
     val roots: List<RootResult>,
+    val scanner: ScannerInfo = ScannerInfo.current(ScanConfig()),
 ) {
     val schemaVersion: Int get() = 1
 }
 
-/** The analysis of one root package, e.g. `com.acme.billing`. Dependencies leaving the root are ignored. */
+/** One jar, war or class directory: its file name, the classes read from it, or why it couldn't be read. */
+data class InputResult(
+    val name: String,
+    val classCount: Int,
+    val error: String? = null,
+)
+
+/** How the result was made. Results are comparable only when these match. */
+data class ScannerInfo(
+    val version: String,
+    val archunitVersion: String,
+    val config: ScanConfig,
+) {
+    companion object {
+        fun current(config: ScanConfig) = ScannerInfo(
+            version = ScannerInfo::class.java.getResourceAsStream("scanner.properties")
+                ?.use { java.util.Properties().apply { load(it) }.getProperty("version") } ?: "unknown",
+            archunitVersion = com.tngtech.archunit.ArchConfiguration::class.java.`package`.implementationVersion ?: "unknown",
+            config = config,
+        )
+    }
+}
+
+/**
+ * The analysis of one root package, e.g. `com.acme.billing`. Dependencies leaving the root are ignored.
+ * When all its classes are in one sub-package, e.g. `com.acme.billing.app`, the analysis runs on that
+ * sub-package instead: [analyzedRoot]. Otherwise it is [root].
+ */
 data class RootResult(
     val root: String,
+    val analyzedRoot: String = root,
     val classCount: Int,
     val levels: List<LevelResult>,
     /** Martin's metrics per top-level slice (`<root>.<name>` and its sub-packages). */

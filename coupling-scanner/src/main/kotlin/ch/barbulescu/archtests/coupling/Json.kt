@@ -17,13 +17,28 @@ object Json {
 
     private fun ScanResult.toJson() = mapOf(
         "schemaVersion" to schemaVersion,
-        "inputs" to inputs,
+        "scanner" to mapOf(
+            "version" to scanner.version,
+            "archunitVersion" to scanner.archunitVersion,
+            "config" to scanner.config.let {
+                mapOf(
+                    "roots" to it.roots,
+                    "rootPrefix" to it.rootPrefix,
+                    "rootDepth" to it.rootDepth,
+                    "excludes" to it.excludes,
+                    "maxEvidence" to it.maxEvidence,
+                    "maxHubs" to it.maxHubs,
+                )
+            },
+        ),
+        "inputs" to inputs.map { mapOf("name" to it.name, "classCount" to it.classCount, "error" to it.error) },
         "classCount" to classCount,
         "roots" to roots.map { it.toJson() },
     )
 
     private fun RootResult.toJson() = mapOf(
         "root" to root,
+        "analyzedRoot" to analyzedRoot,
         "classCount" to classCount,
         "nccd" to nccd,
         "summary" to summary.let {

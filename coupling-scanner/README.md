@@ -26,9 +26,19 @@ For each root package, e.g. `com.acme.billing`, it reports:
 
 Only dependencies between classes inside the root count. Classes in nested jars (`BOOT-INF/lib`,
 `WEB-INF/lib`) are other projects and are not read, nor are multi-release copies under `META-INF/versions`.
-Shaded libraries and generated code inside the root can be left out with an exclude.
+Shaded libraries and generated code inside the root can be left out with an exclude. When all classes of a root sit
+in one sub-package (`com.acme.billing.app.*`), the analysis steps down into it, since a single top-level slice
+can't be tangled; the result names both `root` and `analyzedRoot`.
+
+Each result records how it was made: the scanner and ArchUnit versions and the settings of the scan. Compare
+results only when those match. Inputs are listed by file name with the number of classes read from each; one that
+can't be read is listed with its error and left out, and the rest are still scanned. Classes the inputs only refer
+to, such as the JDK and libraries, are not looked up on the scanning JVM's classpath, so the result doesn't depend
+on what the scanning tool has there.
 
 ## As a library
+
+It needs Java 17 or newer and, from Kotlin, Kotlin 2.0 or newer. It reads class files from Java 8 to Java 25.
 
 ```kotlin
 dependencies {
@@ -69,7 +79,9 @@ java -cp "<scanner jar and its dependencies>" ch.barbulescu.archtests.coupling.M
 | `--out <file>` | Writes the JSON there instead of stdout |
 | `--markdown <file>` | Also writes a report for people: the tangles with what to change, slice metrics, hubs |
 
-It prints one summary line per root to stderr and exits with 0 whenever the scan ran, whatever it found.
+It prints one summary line per root and one per skipped input to stderr. It exits with 0 whenever the scan ran,
+whatever it found and even if some inputs were skipped, with 1 when no input could be read, and with 2 on bad
+arguments.
 
 ## Suggestions
 

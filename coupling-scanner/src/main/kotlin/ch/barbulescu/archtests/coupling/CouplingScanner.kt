@@ -1,5 +1,6 @@
 package ch.barbulescu.archtests.coupling
 
+import com.tngtech.archunit.ArchConfiguration
 import com.tngtech.archunit.core.domain.Dependency
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClasses
@@ -7,6 +8,7 @@ import com.tngtech.archunit.core.domain.JavaModifier
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.core.importer.Location
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.jar.JarFile
@@ -33,19 +35,47 @@ object CouplingScanner {
     /**
      * Imports jars, wars, Spring Boot fat jars and class directories, then analyses them together.
      * Classes inside nested jars (`BOOT-INF/lib`, `WEB-INF/lib`) are not read: they are other projects.
-     * Multi-release copies under `META-INF/versions` and `module-info` are skipped.
+     * Multi-release copies under `META-INF/versions` and `module-info` are skipped. An input that can't be
+     * read is reported in [ScanResult.inputs] and left out; the others are still scanned.
      */
     fun scan(inputs: List<Path>, config: ScanConfig): ScanResult {
-        val classes = import(inputs)
-        return analyze(classes, config).copy(inputs = inputs.map { it.toString() })
+        val located = inputs.map { input -> input to locate(input) }
+        val readable = located.mapNotNull { (input, location) -> location.getOrNull()?.let { input to it } }
+        val classes = import(readable.map { it.second })
+        // Locations write file:/x, class sources file:///x: compare them in one spelling.
+        val normalize = { uri: String -> uri.replace("file:///", "file:/") }
+        val uris = readable.associate { (input, location) -> input to normalize(location.asURI().toString()) }
+        val countByInput = classes.groupingBy { javaClass ->
+            val source = normalize(javaClass.source.orElse(null)?.uri?.toString().orEmpty())
+            uris.entries.filter { source.startsWith(it.value) }.maxByOrNull { it.value.length }?.key
+        }.eachCount()
+        return analyze(classes, config).copy(
+            inputs = located.map { (input, location) ->
+                InputResult(
+                    name = input.fileName?.toString() ?: input.toString(),
+                    classCount = countByInput[input] ?: 0,
+                    error = location.exceptionOrNull()?.let { "${it::class.java.simpleName}: ${it.message}" },
+                )
+            },
+        )
     }
 
-    fun import(inputs: List<Path>): JavaClasses {
-        // One import for all inputs, so dependencies between them resolve to imported classes.
-        val locations = inputs.map { input ->
-            if (Files.isDirectory(input)) Location.of(input) else JarFile(input.toFile()).use { Location.of(it) }
+    private fun locate(input: Path): Result<Location> = runCatching {
+        when {
+            Files.isDirectory(input) -> Location.of(input)
+            Files.isRegularFile(input) -> JarFile(input.toFile()).use { Location.of(it) }
+            else -> throw IOException("No such file or directory")
         }
-        return ClassFileImporter().withImportOption(SkipNonProjectClasses).importLocations(locations)
+    }
+
+    /**
+     * One import for all inputs, so dependencies between them resolve to imported classes. Classes the inputs
+     * only refer to (the JDK, libraries) are not looked up on this JVM's classpath: that would be slow, and
+     * the result would depend on what the scanning tool happens to have on its classpath.
+     */
+    fun import(locations: List<Location>): JavaClasses = ArchConfiguration.withThreadLocalScope<JavaClasses> { configuration ->
+        configuration.setResolveMissingDependenciesFromClassPath(false)
+        ClassFileImporter().withImportOption(SkipNonProjectClasses).importLocations(locations)
     }
 
     fun analyze(classes: JavaClasses, config: ScanConfig): ScanResult {
@@ -54,6 +84,7 @@ object CouplingScanner {
             inputs = emptyList(),
             classCount = classes.size,
             roots = roots.sorted().map { analyzeRoot(classes, it, config) },
+            scanner = ScannerInfo.current(config),
         )
     }
 
@@ -67,8 +98,21 @@ object CouplingScanner {
             .toList()
     }
 
-    private fun analyzeRoot(all: JavaClasses, root: String, config: ScanConfig): RootResult {
-        val within = { packageName: String, parent: String -> packageName == parent || packageName.startsWith("$parent.") }
+    private fun within(packageName: String, parent: String) = packageName == parent || packageName.startsWith("$parent.")
+
+    /** Steps into the single sub-package while the classes all sit in one and none in the package itself. */
+    private fun analyzedRoot(classes: List<JavaClass>, root: String): String {
+        var current = root
+        while (classes.isNotEmpty() && classes.none { it.packageName == current }) {
+            val children = classes.map { it.packageName.removePrefix("$current.").substringBefore('.') }.toSet()
+            current = "$current.${children.singleOrNull() ?: return current}"
+        }
+        return current
+    }
+
+    private fun analyzeRoot(all: JavaClasses, configuredRoot: String, config: ScanConfig): RootResult {
+        val inConfiguredRoot = { packageName: String -> within(packageName, configuredRoot) && config.excludes.none { within(packageName, it) } }
+        val root = analyzedRoot(all.filter { inConfiguredRoot(it.packageName) }, configuredRoot)
         val inRoot = { packageName: String -> within(packageName, root) && config.excludes.none { within(packageName, it) } }
         val classes = all.filter { inRoot(it.packageName) }
         val dependencies = classes.flatMap { origin ->
@@ -83,7 +127,8 @@ object CouplingScanner {
         val index = ClassIndex(classes, pairs)
         val context = { level: Level, sliceOf: (String) -> String? -> LevelContext(level, root, classes, dependencies, index, sliceOf, config) }
         return RootResult(
-            root = root,
+            root = configuredRoot,
+            analyzedRoot = root,
             classCount = classes.size,
             levels = listOf(
                 level(context(Level.TOP_LEVEL, topLevel)),

@@ -16,7 +16,7 @@ and where in the code. Numbers support that; they are not the point.
 ## Rules for the views
 
 - Lead with what to change: the cut of each top-level tangle and its suggestions. Metrics and tables come after.
-- Show slice and class names relative to the root (`orders.api`, not `com.acme.shop.orders.api`).
+- Show slice and class names relative to `analyzedRoot` (`orders.api`, not `com.acme.shop.orders.api`).
 - Never rank or compare projects by raw counts. Compare shares: `topLevelSlicesInTangles / topLevelSlices`,
   `packagesInTangles / packages`. Raw `classPairsToCut` is fine to estimate effort within one project.
 - Only compare two results with the same `schemaVersion`. If it is not `1`, show a notice that the view may be wrong.
@@ -30,13 +30,24 @@ and where in the code. Numbers support that; they are not the point.
 Top level:
 
 - `schemaVersion`: 1 for this prompt.
-- `inputs`: the jars, wars or class directories that were scanned. File paths, informational only.
+- `scanner`: how the result was made. Two results are comparable only when these match; show them in small print,
+  and warn when a comparison mixes different ones.
+  - `version`: the scanner's version. `archunitVersion`: the ArchUnit version it read the bytecode with.
+  - `config`: the settings of the scan: `roots` (given explicitly, may be empty), `rootPrefix` and `rootDepth`
+    (how roots were found otherwise), `excludes` (packages left out, such as generated code), `maxEvidence` (class
+    dependencies kept per edge) and `maxHubs`.
+- `inputs`: the jars, wars or class directories that were scanned, each with `name` (the file or directory name),
+  `classCount` (classes read from it) and `error` (why it couldn't be read, else `null`). Show inputs with an
+  `error` or with `classCount` 0 as a warning: the result is then incomplete.
 - `classCount`: all imported classes, including those outside every root.
 - `roots`: one entry per root package (a project usually has one, `com.<company>.<project>`).
 
 Each entry of `roots`:
 
-- `root`: the root package. Dependencies leaving it are ignored.
+- `root`: the root package as configured or found. Dependencies leaving it are ignored.
+- `analyzedRoot`: where the analysis ran. When all classes of `root` sit in one sub-package (for example
+  `com.acme.billing.app`), the scanner steps down into it, because otherwise there would be a single top-level
+  slice and no tangles to find. Slice names are relative to `analyzedRoot`. Show it when it differs from `root`.
 - `classCount`: classes inside the root.
 - `nccd`: Lakos's normalized cumulative component dependency over top-level classes. Below 1 is loosely coupled,
   above 1 more coupled than a balanced tree; large projects often reach 5 to 20. Use it for the trend of one

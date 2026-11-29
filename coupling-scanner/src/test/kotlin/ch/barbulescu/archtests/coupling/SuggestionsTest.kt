@@ -21,7 +21,7 @@ class SuggestionsTest {
     @Test
     fun `every tangle is cut at its light edge`() {
         assertEquals(
-            mapOf("ea,eb" to "ea->eb", "ia,ib" to "ia->ib", "ma,mb" to "ma->mb", "oa,ob" to "oa->ob", "va,vb" to "va->vb"),
+            mapOf("ea,eb" to "ea->eb", "ia,ib" to "ia->ib", "ma,mb" to "ma->mb", "oa,ob" to "oa->ob", "va,vb" to "va->vb", "xa,xb" to "xa->xb"),
             cuts.mapValues { (_, edge) -> "${edge.from.removePrefix("$root.")}->${edge.to.removePrefix("$root.")}" },
         )
     }
@@ -54,6 +54,14 @@ class SuggestionsTest {
         val s = suggestion("ea,eb")
         assertEquals(SuggestionKind.EXTRACT, s.kind)
         assertTrue(s.reason.contains("(enum)"))
+    }
+
+    @Test
+    fun `an exception is shared data, though the import knows its JDK superclasses only by name`() {
+        val s = suggestion("xa,xb")
+        assertEquals(SuggestionKind.EXTRACT, s.kind)
+        assertEquals(listOf("$root.xb.OrderFailed"), s.classes)
+        assertTrue(s.reason.contains("(exception)"), s.reason)
     }
 
     @Test

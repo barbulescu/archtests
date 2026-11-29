@@ -20,15 +20,19 @@ object Markdown {
         val packages = root.levels.single { it.level == Level.PACKAGE }
         appendLine("# Coupling in `${root.root}`")
         appendLine()
+        if (root.analyzedRoot != root.root) {
+            appendLine("All its classes are in `${root.analyzedRoot}`, so slices are counted from there.")
+            appendLine()
+        }
         appendLine("${root.classCount} classes. ${summary(top, "top-level slices")} ${summary(packages, "packages")}")
         root.nccd?.let { appendLine("NCCD ${number(it)}: ${if (it > 1) "more coupled" else "less coupled"} than a balanced tree of the same size.") }
         appendLine()
 
-        tangles("Top-level tangles", top, root.root, maxTangles)
+        tangles("Top-level tangles", top, root.analyzedRoot, maxTangles)
         val newAtPackageLevel = packages.copy(
             tangles = packages.tangles.filter { tangle -> top.tangles.none { it.slices.toSet() == tangle.slices.toSet() } },
         )
-        tangles("Package tangles", newAtPackageLevel, root.root, maxTangles)
+        tangles("Package tangles", newAtPackageLevel, root.analyzedRoot, maxTangles)
         slices(root)
         hubs(root)
     }
@@ -101,7 +105,7 @@ object Markdown {
                 else -> ""
             }
             appendLine(
-                "| `${Suggestions.short(it.slice, root.root)}` | ${it.classCount} | ${it.afferent} | ${it.efferent} | " +
+                "| `${Suggestions.short(it.slice, root.analyzedRoot)}` | ${it.classCount} | ${it.afferent} | ${it.efferent} | " +
                     "${number(it.instability)} | ${number(it.abstractness)} | ${number(it.distance)} | $note |",
             )
         }
@@ -117,9 +121,9 @@ object Markdown {
         appendLine("| Class | Used by | Uses | Users by slice |")
         appendLine("|---|---:|---:|---|")
         root.hubs.forEach { hub ->
-            val bySlice = hub.usedBySlices.entries.take(4).joinToString { "`${Suggestions.short(it.key, root.root)}` ${it.value}" } +
+            val bySlice = hub.usedBySlices.entries.take(4).joinToString { "`${Suggestions.short(it.key, root.analyzedRoot)}` ${it.value}" } +
                 if (hub.usedBySlices.size > 4) ", …" else ""
-            appendLine("| `${hub.className.removePrefix("${root.root}.")}` | ${hub.fanIn} | ${hub.fanOut} | $bySlice |")
+            appendLine("| `${hub.className.removePrefix("${root.analyzedRoot}.")}` | ${hub.fanIn} | ${hub.fanOut} | $bySlice |")
         }
         appendLine()
     }

@@ -119,6 +119,36 @@ class CouplingScannerTest {
     }
 
     @Test
+    fun `a root whose classes all sit in one sub-package is analysed from there`() {
+        val nested = ScanConfig(roots = listOf(fixtures), excludes = listOf("$fixtures.other", "$fixtures.suggest", "$fixtures.kotlin"))
+        val result = CouplingScanner.scan(listOf(classesDir), nested).roots.single()
+        assertEquals(fixtures, result.root)
+        assertEquals(root, result.analyzedRoot) // shop holds App itself, so the descent stops there
+        assertEquals(listOf("$root.billing", "$root.orders"), result.level(Level.TOP_LEVEL).tangles.single().slices)
+    }
+
+    @Test
+    fun `the result records how it was made`() {
+        val result = CouplingScanner.scan(listOf(classesDir), config)
+        assertEquals(config, result.scanner.config)
+        assertEquals("1.5.1", result.scanner.archunitVersion)
+        assertTrue(result.scanner.version.matches(Regex("""\d+\.\d+\.\d+.*""")), result.scanner.version)
+    }
+
+    @Test
+    fun `inputs are listed by name, and unreadable ones are reported without stopping the scan`(@TempDir dir: Path) {
+        val notAJar = dir.resolve("broken.jar").also { Files.writeString(it, "not a zip") }
+        val missing = dir.resolve("missing.jar")
+        val result = CouplingScanner.scan(listOf(classesDir, notAJar, missing), config)
+        assertEquals(listOf(classesDir.fileName.toString(), "broken.jar", "missing.jar"), result.inputs.map { it.name })
+        assertEquals(fixtureClasses.size, result.inputs[0].classCount)
+        assertEquals(null, result.inputs[0].error)
+        assertTrue(result.inputs[1].error!!.isNotBlank())
+        assertTrue(result.inputs[2].error!!.contains("No such file"), result.inputs[2].error)
+        assertEquals(shopClassCount, result.roots.single().classCount)
+    }
+
+    @Test
     fun `roots are detected from a prefix`() {
         val result = CouplingScanner.scan(listOf(classesDir), ScanConfig(rootPrefix = fixtures))
         assertEquals(listOf("$fixtures.other", root, "$fixtures.suggest"), result.roots.map { it.root })
