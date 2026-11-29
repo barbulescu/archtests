@@ -36,7 +36,12 @@ can't be read is listed with its error and left out, and the rest are still scan
 to, such as the JDK and libraries, are not looked up on the scanning JVM's classpath, so the result doesn't depend
 on what the scanning tool has there.
 
-## As a library
+## Integrating it into a tool
+
+A tool that goes through many projects, downloads their published artifacts and publishes its findings (for example
+as JSON read by web pages) calls the scanner once per project and stores the result with its own data.
+
+### Dependency
 
 It needs Java 17 or newer and, from Kotlin, Kotlin 2.0 or newer. It reads class files from Java 8 to Java 25.
 
@@ -46,20 +51,77 @@ dependencies {
 }
 ```
 
+ArchUnit, which the scanner brings along, logs through SLF4J. Without an SLF4J binding on the tool's classpath it
+prints one warning at start-up and logs nothing; add a binding such as `slf4j-simple` to see its warnings about
+class files it can't read.
+
+### What to pass
+
+All artifacts of one project, in one call:
+
+- **Every module's jar**, not only the main one: slices can be tangled across the modules of a build even though
+  the modules themselves can't be. A war or a Spring Boot fat jar works as it is; its nested `lib/` jars are other
+  projects and are not read.
+- **Only class jars**: leave out artifacts with the classifiers `sources`, `javadoc`, `tests` and `test-fixtures`.
+- **The latest release**, not snapshots, so that results describe what was shipped and compare across runs.
+- Class directories of a build (`target/classes`, `build/classes/kotlin/main`) work too, for example in a pipeline.
+
+### Calling it
+
 ```kotlin
 val result = CouplingScanner.scan(
     listOf(Path.of("billing-1.4.0.jar"), Path.of("billing-api-1.4.0.jar")),
-    ScanConfig(rootPrefix = "com.acme"),     // or roots = listOf("com.acme.billing")
+    ScanConfig(rootPrefix = "com.acme"),
 )
-Files.writeString(Path.of("billing.json"), Json.write(result))
-Files.writeString(Path.of("billing.md"), Markdown.write(result))
 ```
 
-To embed the result in a JSON file of your own, `Json.toMap(result)` (or `Json.toMap(root)` for one root) gives the
-same content as nested maps, lists, strings and numbers, which any JSON library writes as it is.
+| `ScanConfig` | Default | Meaning |
+|---|---|---|
+| `roots` | none | Root packages to analyse, e.g. `listOf("com.acme.billing")`. Takes precedence over `rootPrefix` |
+| `rootPrefix` | none | Finds the roots itself: every package one segment below the prefix that has classes |
+| `rootDepth` | segments of `rootPrefix` + 1 | How many segments a found root has |
+| `excludes` | none | Packages, with their sub-packages, that are not the project's code: shaded libraries, generated code |
+| `maxEvidence` | 5 | Class-level dependencies kept per edge |
+| `maxHubs` | 10 | Most coupled classes listed per root |
 
-Scan all jars of one project together: slices can be tangled across the modules of a build even though the
-modules themselves can't be.
+When the group id says where the code is (group `com.acme.billing`, packages `com.acme.billing.*`), passing it as
+`roots` is the most predictable. `rootPrefix` finds every root the artifacts contain, which also catches code a
+project keeps under a second package.
+
+### Reading the result
+
+- `result.inputs`: one entry per path passed, with `name`, `classCount` and `error`. An input that couldn't be read
+  (not a zip, missing) has an `error` and is left out; the others are still scanned. An input with `classCount` 0
+  was readable but held no classes, which usually means the wrong artifact was passed.
+- `result.roots`: one entry per root. Empty means no class matched the roots or the prefix.
+- `root.summary`: the headline numbers for an overview of many projects.
+- `root.analyzedRoot`: where the analysis ran, when all classes of the root sit in one sub-package.
+- `result.scanner`: the scanner and ArchUnit versions and the `ScanConfig`. Results compare only when these match.
+
+Bad input paths don't make `scan` throw. Catch exceptions per project anyway, so that one unusual project can't stop
+a run over hundreds.
+
+### Storing the result
+
+```kotlin
+Files.writeString(Path.of("billing.json"), Json.write(result))      // a file of its own
+projectJson["coupling"] = Json.toMap(result)                         // or inside the tool's own JSON
+Files.writeString(Path.of("billing.md"), Markdown.write(result))    // a report for people, e.g. an MR comment
+```
+
+`Json.toMap(result)` (or `Json.toMap(root)` for one root) gives the same content as `Json.write`, as nested maps,
+lists, strings, numbers, booleans and nulls, which any JSON library writes as it is. The schema is described field by
+field in [`prompts/coupling-report.prompt.md`](prompts/coupling-report.prompt.md); `schemaVersion` changes when a
+field changes meaning or goes away.
+
+To build the web pages that show it, publish the prompt that matches the scanner next to the results:
+`Prompt.visualization()` returns it.
+
+### Running many projects
+
+The scanner keeps no state between calls, and the ArchUnit setting it changes applies to the calling thread only.
+Each call holds its project's classes in memory while it runs, so memory grows with the size of the largest project.
+ArchUnit's own jar, about 3,000 classes, takes about a second. Running projects in parallel is not tested yet.
 
 ## On the command line
 
