@@ -5,6 +5,8 @@ archunit = "1.5.1"
 konsist = "0.18.1"
 detekt = "1.23.8"
 maven-publish = "0.37.0"
+# Built with Kotlin 2.0, the API level the coupling scanner compiles against.
+kotlinx-serialization = "1.7.3"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -13,6 +15,7 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 detekt-cli = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detekt" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

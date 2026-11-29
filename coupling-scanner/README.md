@@ -117,6 +117,67 @@ field changes meaning or goes away.
 To build the web pages that show it, publish the prompt that matches the scanner next to the results:
 `Prompt.visualization()` returns it.
 
+### Example: a Kotlin tool
+
+A tool that writes one JSON file per project, with kotlinx.serialization. It derives the root from the group
+(`com.<company>.<project>`), logs inputs that gave nothing, and turns a failed scan into an error entry so the run
+goes on. This code is compiled and run by the tests, in
+[`ToolIntegrationExample.kt`](src/test/kotlin/ch/barbulescu/archtests/coupling/example/ToolIntegrationExample.kt).
+
+```kotlin
+import ch.barbulescu.archtests.coupling.CouplingScanner
+import ch.barbulescu.archtests.coupling.Prompt
+import ch.barbulescu.archtests.coupling.ScanConfig
+import kotlinx.serialization.json.*
+import java.nio.file.Files
+import java.nio.file.Path
+// The scanner's Json and kotlinx's Json share a name.
+import ch.barbulescu.archtests.coupling.Json as CouplingJson
+
+data class Project(val name: String, val groupId: String, val jars: List<Path>)
+
+fun scanCoupling(project: Project, excludes: List<String> = emptyList()): JsonObject = try {
+    val root = project.groupId.split('.').take(3).joinToString(".")
+    val result = CouplingScanner.scan(project.jars, ScanConfig(roots = listOf(root), excludes = excludes))
+    result.inputs.filter { it.error != null || it.classCount == 0 }.forEach {
+        System.err.println("${project.name}: ${it.name}: ${it.error ?: "no classes"}")
+    }
+    CouplingJson.toMap(result).toJsonElement() as JsonObject
+} catch (e: Exception) {
+    buildJsonObject { put("error", "${e::class.java.simpleName}: ${e.message}") }
+}
+
+fun withCoupling(projectJson: JsonObject, coupling: JsonObject): JsonObject = JsonObject(projectJson + ("coupling" to coupling))
+
+fun publishPrompt(pagesDir: Path) {
+    Files.writeString(pagesDir.resolve("coupling-report.prompt.md"), Prompt.visualization())
+}
+
+fun Any?.toJsonElement(): JsonElement = when (this) {
+    null -> JsonNull
+    is String -> JsonPrimitive(this)
+    is Number -> JsonPrimitive(this)
+    is Boolean -> JsonPrimitive(this)
+    is Map<*, *> -> JsonObject(entries.associate { (key, value) -> key as String to value.toJsonElement() })
+    is List<*> -> JsonArray(map { it.toJsonElement() })
+    else -> error("Not a JSON value: ${this::class}")
+}
+```
+
+In the tool's loop:
+
+```kotlin
+for (project in projects) {
+    val coupling = scanCoupling(project, excludes = listOf("com.acme.${project.name}.generated"))
+    val projectJson = withCoupling(readProjectJson(project), coupling)        // the tool's own data
+    Files.writeString(pagesDir.resolve("${project.name}.json"), Json.encodeToString(JsonObject.serializer(), projectJson))
+}
+publishPrompt(pagesDir)
+```
+
+With Jackson instead of kotlinx.serialization, no conversion is needed:
+`objectMapper.valueToTree<JsonNode>(CouplingJson.toMap(result))`.
+
 ### Running many projects
 
 The scanner keeps no state between calls, and the ArchUnit setting it changes applies to the calling thread only.
