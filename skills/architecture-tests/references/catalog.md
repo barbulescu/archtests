@@ -1,7 +1,7 @@
 # Rule catalog
 
 Each rule group is one file in `../rules/`, depends only on its tool, and is tested in
-github.com/barbulescu/architectural-tests against passing and failing fixtures.
+github.com/barbulescu/archtests against passing and failing fixtures.
 
 **ArchUnit** reads compiled bytecode: its rules cover Java **and** Kotlin.
 **Konsist** reads Kotlin source: use it for Kotlin-only concepts (`val`/`var`, imports, file layout).

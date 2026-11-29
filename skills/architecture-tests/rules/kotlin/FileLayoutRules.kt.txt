@@ -1,5 +1,5 @@
-// From github.com/barbulescu/architectural-tests, rule group "kotlin-file-layout". Copied into your project: edit freely.
-package com.example.archtests
+// From github.com/barbulescu/archtests, rule group "kotlin-file-layout". Copied into your project: edit freely.
+package ch.barbulescu.archtests
 
 import com.lemonappdev.konsist.api.container.KoScope
 import com.lemonappdev.konsist.api.ext.list.withPackage

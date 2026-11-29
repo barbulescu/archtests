@@ -1,5 +1,5 @@
-// From github.com/barbulescu/architectural-tests, rule group "spring". Copied into your project: edit freely.
-package com.example.archtests;
+// From github.com/barbulescu/archtests, rule group "spring". Copied into your project: edit freely.
+package ch.barbulescu.archtests;
 
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;

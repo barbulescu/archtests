@@ -1,4 +1,4 @@
-rootProject.name = "architectural-tests"
+rootProject.name = "archtests"
 
 dependencyResolutionManagement {
     repositories {

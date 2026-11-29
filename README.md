@@ -26,8 +26,9 @@ The skill works in GitHub Copilot (VS Code agent mode, Copilot CLI, cloud agent)
 | `~/.claude/skills/architecture-tests/` | Copilot and Claude Code, for all your projects |
 
 Then ask the agent to "add architecture tests". It copies the selected rule sources into your project's test
-sources: there is no library to depend on, and the copied code is yours to edit. Re-running it later compares your
-copies with the current catalog.
+sources, where the copied code is yours to edit. Re-running it later compares your copies with the current
+catalog. If you would rather depend on the rules than copy them, they are also published to Maven Central as
+`ch.barbulescu.archtests:archtests-archunit` and `ch.barbulescu.archtests:archtests-konsist`.
 
 ## Working on the catalog
 
@@ -37,3 +38,25 @@ relative to it (`"web"` is `<root>.web..`). Each rule's tests include fixtures o
 `./gradlew build` runs every rule against its fixtures (JDK 21+). After changing a rule, run
 `./gradlew bundleSkill` to refresh the skill's copy in `skills/architecture-tests/rules/`; CI fails if it is stale.
 The examples are standalone projects: `cd examples/shop-maven && ./mvnw test`, or `cd examples/shop-gradle && ./gradlew test`.
+
+## Releasing to Maven Central
+
+`archtests-archunit` (from `java-arch-tests`) and `archtests-konsist` (from `kotlin-arch-tests`) are released
+together under the group `ch.barbulescu.archtests`. To release, push a tag on `main`:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` then checks that the tag is `vX.Y.Z` and on `main`, runs the whole build on the
+tagged commit, and publishes both libraries as `X.Y.Z` with `publishAndReleaseToMavenCentral`. The job waits until
+Central reports the release as published, so a rejected deployment fails it. A published version can never be
+changed or deleted: fix mistakes with a new version.
+
+The build files keep a `-SNAPSHOT` version. A release passes `-PreleaseVersion=X.Y.Z`, which the root
+`build.gradle.kts` applies to every module, so releasing needs no version commits.
+
+The repository secrets are `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), and
+`SIGNING_KEY`, `SIGNING_KEY_ID` and `SIGNING_KEY_PASSWORD` (the armored CI signing subkey, its short id and its
+passphrase). The public key must be on `keyserver.ubuntu.com` or `keys.openpgp.org`, where Central looks it up.

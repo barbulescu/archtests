@@ -39,7 +39,9 @@ Find out, by reading files (do not guess):
 - **Frameworks**: Spring (`spring-boot`, `spring-context` in the build file), Jakarta EE, Micronaut, Quarkus.
 - **Naming conventions** actually used: class name suffixes like `Controller`, `UseCase`, `Service`, `Repository`.
 - **Existing setup**: ArchUnit/Konsist/detekt dependencies, `archunit_store/`, `detekt.yml`, earlier copies of these
-  rules (files starting with `// From github.com/barbulescu/architectural-tests`). If copies exist, go to step 7 first.
+  rules (files starting with `// From github.com/barbulescu/archtests`, or with the repository's former name
+  `// From github.com/barbulescu/architectural-tests`; detekt fragments start with `#` instead of `//`). If copies
+  exist, go to step 7 first.
 
 Summarise the findings to the user in a few lines.
 
@@ -109,7 +111,8 @@ Finish by running the whole test suite once, so you know nothing else broke.
 ## 7. Updating earlier copies
 
 If the project already contains copied rule files: compare each with the current file in `rules/` (ignoring the
-`package` line) and show the user what changed. Changes the project made itself are not upstream changes: point
+`package` line) and show the user what changed. A first comment line naming `architectural-tests` is only the
+repository's former name: update it to the current header without counting it as a change. Changes the project made itself are not upstream changes: point
 them out and ask before overwriting. Never change a rule's description text silently: for frozen rules that resets
 the baseline. If a text changes, tell the user that the next run needs `-Darchunit.freeze.refreeze=true` and why.
 

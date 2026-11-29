@@ -1,5 +1,5 @@
-// From github.com/barbulescu/architectural-tests, rule group "test-presence". Copied into your project: edit freely.
-package com.example.archtests;
+// From github.com/barbulescu/archtests, rule group "test-presence". Copied into your project: edit freely.
+package ch.barbulescu.archtests;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;

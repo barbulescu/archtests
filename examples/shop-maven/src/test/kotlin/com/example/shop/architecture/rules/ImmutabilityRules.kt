@@ -1,4 +1,4 @@
-// From github.com/barbulescu/architectural-tests, rule group "kotlin-immutability". Copied into your project: edit freely.
+// From github.com/barbulescu/archtests, rule group "kotlin-immutability". Copied into your project: edit freely.
 package com.example.shop.architecture.rules
 
 import com.lemonappdev.konsist.api.container.KoScope

@@ -4,6 +4,7 @@ junit = "5.14.4"
 archunit = "1.5.1"
 konsist = "0.18.1"
 detekt = "1.23.8"
+maven-publish = "0.37.0"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -15,3 +16,4 @@ detekt-cli = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = 
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publish" }

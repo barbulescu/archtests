@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * The architecture rules of this project. ArchUnit reads compiled bytecode, so the rules cover Java and Kotlin.
- * Rule sources are in {@code architecture/rules/}, copied from github.com/barbulescu/architectural-tests.
+ * Rule sources are in {@code architecture/rules/}, copied from github.com/barbulescu/archtests.
  *
  * <p>To tolerate existing violations of a rule, wrap it in {@code FreezingArchRule.freeze(...)} and record them once
  * with {@code -Darchunit.freeze.refreeze=true}: they go to {@code archunit_store/} (commit it), new ones still fail.

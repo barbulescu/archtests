@@ -1,4 +1,4 @@
-// From github.com/barbulescu/architectural-tests, rule group "naming". Copied into your project: edit freely.
+// From github.com/barbulescu/archtests, rule group "naming". Copied into your project: edit freely.
 package com.example.shop.architecture.rules;
 
 import com.tngtech.archunit.lang.ArchRule;

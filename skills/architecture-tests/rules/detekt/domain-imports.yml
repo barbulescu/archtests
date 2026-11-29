@@ -1,4 +1,4 @@
-# From github.com/barbulescu/architectural-tests, rule group "detekt-domain-imports". Merge into your detekt.yml.
+# From github.com/barbulescu/archtests, rule group "detekt-domain-imports". Merge into your detekt.yml.
 # Same idea as the ArchUnit layer rule, but at source level on every detekt run (IDE, pre-commit, CI):
 # files in the domain package below the root package must not import frameworks or the outer layers.
 # Replace the root package com.acme.shop in both lines: as a path in includes (detekt matches file paths, so use

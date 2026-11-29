@@ -1,6 +1,6 @@
 # kotlin-arch-tests
 
-Reusable rules for Kotlin source: Konsist rule groups in `src/main/kotlin/com/example/archtests/` (run as tests)
+Reusable rules for Kotlin source: Konsist rule groups in `src/main/kotlin/ch/barbulescu/archtests/` (run as tests)
 and detekt configuration fragments in `src/main/resources/detekt/` (run by detekt).
 
 Projects do not depend on this module: the [`architecture-tests` skill](../skills/architecture-tests/SKILL.md)

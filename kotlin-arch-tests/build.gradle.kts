@@ -1,6 +1,7 @@
 // Reusable Kotlin source-level rules: Konsist checks (run as tests) and detekt config fragments (run by detekt).
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.maven.publish)
 }
 
 kotlin {
@@ -26,4 +27,12 @@ tasks.test {
     inputs.files(detektCli)
     inputs.dir("src/test/fixtures")
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Ddetekt.cli.classpath=${detektCli.asPath}") })
+}
+
+mavenPublishing {
+    coordinates(artifactId = "archtests-konsist")
+    pom {
+        name = "archtests Konsist rules"
+        description = "Reusable Konsist rules for Kotlin immutability, framework-free domains and file layout, plus a detekt config fragment for domain imports."
+    }
 }
