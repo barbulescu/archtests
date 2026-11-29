@@ -34,9 +34,14 @@ internal class ClassIndex(classes: List<JavaClass>, pairs: Collection<Pair<Strin
             javaClass.methods.all { JavaModifier.SYNTHETIC in it.modifiers || JavaModifier.BRIDGE in it.modifiers || ACCESSOR.matches(it.name) } -> "data class"
             javaClass.methods.any { JavaModifier.STATIC !in it.modifiers && JavaModifier.SYNTHETIC !in it.modifiers }.not() &&
                 javaClass.fields.none { JavaModifier.STATIC !in it.modifiers } -> "static utility"
+            isKotlinObject(javaClass) && javaClass.fields.none { JavaModifier.STATIC !in it.modifiers } -> "static utility"
             else -> null
         }
     }
+
+    /** A Kotlin `object`: its single instance sits in a static field `INSTANCE` of its own type. */
+    private fun isKotlinObject(javaClass: JavaClass): Boolean =
+        javaClass.fields.any { it.name == "INSTANCE" && JavaModifier.STATIC in it.modifiers && it.rawType == javaClass }
 
     companion object {
         /** Getters, setters, withers, and what Kotlin data classes and Java records generate. */

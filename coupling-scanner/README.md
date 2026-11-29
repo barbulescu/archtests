@@ -100,8 +100,17 @@ publish the matching prompt next to them.
 In VS Code, copy it to `.github/prompts/` of the repository with the templates and run `/coupling-report` in
 Copilot Chat.
 
+## Java and Kotlin
+
+Both compile to the same class files, so the scanner treats them alike, and its tests cover both. Kotlin's
+generated classes are counted where a developer would look for them: companions (`Cart$Companion`), `when`
+mappings and lambdas count with their outer class, top-level functions appear as their file facade (`FormatKt`
+for `Format.kt`), and a data class or an `object` used as a utility is plain data or a static utility to extract.
+
 ## What bytecode can't show
 
 Constants (`static final` primitives and strings) are copied into the classes that use them, and annotations
-with `SOURCE` retention are gone, so those dependencies are missing. So is wiring by name or reflection. The
+with `SOURCE` retention are gone, so those dependencies are missing. So is wiring by name or reflection. In
+Kotlin, the bodies of `inline` functions are copied into their callers, and `@JvmInline value class` parameters
+become their underlying type, so those dependencies are missing too. The
 numbers can therefore be slightly low, which rarely changes which tangles exist.
