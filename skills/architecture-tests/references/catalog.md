@@ -1,6 +1,6 @@
 # Rule catalog
 
-Each rule group is one file in `../rules/`, depends only on its tool, and is tested in
+Each rule group is one file in `../rules/`, depends only on its tool (`presets` also on the groups it combines), and is tested in
 github.com/barbulescu/archtests against passing and failing fixtures.
 
 **ArchUnit** reads compiled bytecode: its rules cover Java **and** Kotlin.
@@ -16,6 +16,7 @@ the root (generated code, a vendored library, another module's packages on the c
 
 | Id | Tool | File | Catches | Recommend when |
 |---|---|---|---|---|
+| `presets` | ArchUnit | `java/PresetRules.java` | everything the rules it combines catch, in one test | a new or small project whose packages follow the conventional names; needs the files of the groups it combines |
 | `layers` | ArchUnit | `java/LayeredArchitectureRules.java` | web, application, domain and infrastructure packages depending in the wrong direction | packages named like web/application/domain/infrastructure exist |
 | `hexagonal` | ArchUnit | `java/HexagonalArchitectureRules.java` | domain depending outwards, adapters depending on each other | `adapter(s)`/`port(s)` packages, or `domain.model` + `domain.service` |
 | `cycles` | ArchUnit | `java/CycleRules.java` | dependency cycles between the top-level packages | always (two or more top-level packages) |
@@ -29,6 +30,24 @@ the root (generated code, a vendored library, another module's packages on the c
 | `detekt-domain-imports` | detekt | `detekt/domain-imports.yml` | domain files importing frameworks or outer layers | Kotlin + Gradle, and detekt used or welcome |
 
 ## Details
+
+### `presets`
+
+```java
+PresetRules.layeredApplication("com.acme.shop")         // layers (default names), cycles, no System.out, no JUL
+PresetRules.springLayeredApplication("com.acme.shop")   // + no field injection, controllers without repositories,
+                                                        //   @Transactional only in application
+PresetRules.hexagonalApplication("com.acme.shop", Map.of("rest", "adapter.rest"))       // hexagonal instead of layers
+PresetRules.springHexagonalApplication("com.acme.shop", Map.of("rest", "adapter.rest"))
+```
+
+One rule combining the rules most projects of that kind start with, checked by one test method. The javadoc of
+each method lists the calls it combines. Recommend it instead of the separate rules when the project uses the
+conventional package names (`web`/`application`/`domain`/`infrastructure`, or `domain.model`/`domain.service`/
+`application`/adapters) and the user wants a quick start; recommend the separate rules when parameters differ,
+when only some of the rules fit, or when existing violations should get separate baselines.
+Copy `LayeredArchitectureRules`/`HexagonalArchitectureRules`, `CycleRules`, `CodingRules` and `SpringRules` with it:
+it calls them.
 
 ### `layers`
 

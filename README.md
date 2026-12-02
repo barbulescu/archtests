@@ -54,6 +54,22 @@ dependencies {
 }
 ```
 
+With the dependency, one rule is enough to start. `PresetRules` combines the rules most projects of a kind start
+with: layers with the conventional package names, no package cycles, no `System.out`, no java.util.logging, and for
+Spring no field injection, no repositories in controllers and `@Transactional` only in `application`. With
+ArchUnit's JUnit 5 support (`com.tngtech.archunit:archunit-junit5`, same version as ArchUnit) the whole test is:
+
+```java
+@AnalyzeClasses(packages = "com.acme.shop", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    @ArchTest
+    static final ArchRule architecture = PresetRules.springLayeredApplication("com.acme.shop");
+}
+```
+
+The other rules, and when each fits, are in the [catalog](skills/architecture-tests/references/catalog.md).
+
 ## Measuring coupling across projects
 
 Rules keep coupling from growing. To see where it already is, `coupling-scanner` reads compiled code (a jar or war

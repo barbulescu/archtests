@@ -5,6 +5,7 @@ import {{ROOT_PACKAGE}}.architecture.rules.CycleRules;
 import {{ROOT_PACKAGE}}.architecture.rules.HexagonalArchitectureRules;
 import {{ROOT_PACKAGE}}.architecture.rules.LayeredArchitectureRules;
 import {{ROOT_PACKAGE}}.architecture.rules.NamingRules;
+import {{ROOT_PACKAGE}}.architecture.rules.PresetRules;
 import {{ROOT_PACKAGE}}.architecture.rules.SpringRules;
 import {{ROOT_PACKAGE}}.architecture.rules.TestPresenceRules;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -32,6 +33,12 @@ class ArchitectureTest {
 
     // [test-presence] needs production AND test classes.
     private static final JavaClasses PRODUCTION_AND_TESTS = new ClassFileImporter().importPackages(ROOT_PACKAGE);
+
+    // [presets] one of PresetRules' methods, instead of the separate tests for the rules it combines
+    @Test
+    void architecture_is_respected() {
+        PresetRules.springLayeredApplication(ROOT_PACKAGE).check(PRODUCTION);
+    }
 
     // [layers] with the conventional package names, call webApplicationDomainInfrastructure(ROOT_PACKAGE) instead
     @Test

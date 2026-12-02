@@ -72,6 +72,9 @@ For each selected rule group, copy its file from `rules/`:
 - detekt: merge `rules/detekt/<file>.yml` into the project's `detekt.yml` (create `config/detekt/detekt.yml` if none)
   and replace the example root package `com.acme.shop` in its path and patterns.
 
+`presets` calls other rule groups: copy `LayeredArchitectureRules`, `HexagonalArchitectureRules`, `CycleRules`,
+`CodingRules` and `SpringRules` with it, even if they were not selected on their own.
+
 In every copied source file change only the `package` line to `<root package>.architecture.rules`. Keep the first
 comment line: it identifies the source and lets step 7 find the copies later. Copy rule files byte for byte
 otherwise: rule texts are part of frozen baselines.
