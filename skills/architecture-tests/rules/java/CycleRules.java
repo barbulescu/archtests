@@ -13,6 +13,8 @@ public final class CycleRules {
 
     /** Each direct sub-package of {@code rootPackage} (with everything below it) is one slice. */
     public static ArchRule noCyclesBetweenTopLevelPackages(String rootPackage) {
-        return slices().matching(rootPackage + ".(*)..").should().beFreeOfCycles();
+        return slices().matching(rootPackage + ".(*)..").should().beFreeOfCycles()
+                .because("packages in a cycle can only be understood and changed together; move the class that closes "
+                        + "the cycle, or let one side depend on an interface it owns instead of the other side's class");
     }
 }

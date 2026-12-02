@@ -33,6 +33,14 @@ class LayeredArchitectureRulesTest {
         assertPasses(rule(pkg("layers", "valid")), classes("layers"));
     }
 
+    @Test
+    void conventional_package_names_are_the_default() {
+        assertEquals(rule("com.acme.shop").getDescription(),
+                LayeredArchitectureRules.webApplicationDomainInfrastructure("com.acme.shop").getDescription());
+        assertViolates(LayeredArchitectureRules.webApplicationDomainInfrastructure(pkg("layers", "invalid")),
+                classes("layers", "invalid"), "InMemoryOrders");
+    }
+
     /** Projects freeze this rule, and the freeze store is keyed by the rule text: changing it resets every baseline. */
     @Test
     void rule_text_is_stable() {

@@ -1,7 +1,8 @@
 # Architecture tests with ArchUnit, Konsist and detekt
 
 A tested catalog of architecture rules, an agent skill that picks the ones that fit a project and adds them, and a
-scanner that measures coupling in already-built projects.
+scanner that measures coupling in already-built projects. The [rule catalog](skills/architecture-tests/references/catalog.md)
+lists every rule, when it fits, how to call it and what its failures look like.
 
 ```
 .
@@ -12,7 +13,8 @@ scanner that measures coupling in already-built projects.
 │   └── architecture-tests agent skill: inspects a project, recommends rules, copies them in, generates the tests
 ├── examples
 │   ├── shop-maven         example project (Java + Kotlin domain) set up by the skill, Maven build
-│   └── shop-gradle        the same example, Gradle build
+│   ├── shop-gradle        the same example, Gradle build
+│   └── minimal-gradle     the rules from Maven Central instead of copied, in one test class
 └── presentation           live-demo runbook, scenarios and demo.sh
 ```
 
@@ -29,8 +31,8 @@ The skill works in GitHub Copilot (VS Code agent mode, Copilot CLI, cloud agent)
 
 Then ask the agent to "add architecture tests". It copies the selected rule sources into your project's test
 sources, where the copied code is yours to edit. Re-running it later compares your copies with the current
-catalog. If you would rather depend on the rules than copy them, they are also published to Maven Central.
-Add them to the test classpath only:
+catalog. If you would rather depend on the rules than copy them, they are also published to Maven Central
+(they run on Java 17 or newer, and Kotlin 2.0 or newer for the Konsist rules). Add them to the test classpath only:
 
 ```xml
 <dependency>
@@ -53,6 +55,25 @@ dependencies {
     testImplementation("ch.barbulescu.archtests:archtests-konsist:0.2.0")
 }
 ```
+
+With the dependency, one rule is enough to start. `PresetRules` combines the rules most projects of a kind start
+with: layers with the conventional package names, no package cycles, no `System.out`, no java.util.logging, and for
+Spring no field injection, no repositories in controllers and `@Transactional` only in `application`. With
+ArchUnit's JUnit 5 support (`com.tngtech.archunit:archunit-junit5`, same version as ArchUnit) the whole test is:
+
+```java
+@AnalyzeClasses(packages = "com.acme.shop", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    @ArchTest
+    static final ArchRule architecture = PresetRules.springLayeredApplication("com.acme.shop");
+}
+```
+
+On an existing code base, wrap the rule in `BaselineRules.frozen(...)`: the first run records today's violations in
+`archunit_store/` (commit it) and passes, and from then on only new violations fail.
+
+The other rules, and when each fits, are in the [catalog](skills/architecture-tests/references/catalog.md).
 
 ## Measuring coupling across projects
 
@@ -84,7 +105,8 @@ coming back with the cycle rules from the catalog (`CycleRules`, frozen with `Fr
 Every rule takes a root package and checks only that package and its sub-packages; other package parameters are
 relative to it (`"web"` is `<root>.web..`). Each rule's tests include fixtures outside the root that must be ignored.
 
-`./gradlew build` runs every rule against its fixtures, and the scanner's tests (JDK 21+). After changing a rule, run
+`./gradlew build` runs every rule against its fixtures, and the scanner's tests (JDK 21+). The libraries compile
+for Java 17: `./gradlew test -PtestJavaVersion=17` runs the tests on an installed JDK 17, as CI does. After changing a rule, run
 `./gradlew bundleSkill` to refresh the skill's copy in `skills/architecture-tests/rules/`; CI fails if it is stale.
 The examples are standalone projects: `cd examples/shop-maven && ./mvnw test`, or `cd examples/shop-gradle && ./gradlew test`.
 

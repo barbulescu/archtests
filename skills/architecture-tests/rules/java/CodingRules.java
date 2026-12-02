@@ -24,16 +24,21 @@ public final class CodingRules {
 
     /** No {@code System.out}, {@code System.err} or {@code printStackTrace()}: use a logger. */
     public static ArchRule noStandardStreams(String rootPackage) {
-        return noClasses().that().resideInAPackage(rootPackage + "..").should(ACCESS_STANDARD_STREAMS);
+        return noClasses().that().resideInAPackage(rootPackage + "..").should(ACCESS_STANDARD_STREAMS)
+                .because("output belongs in a logger, which can be configured and routed; log instead, and pass "
+                        + "exceptions to the logger instead of calling printStackTrace()");
     }
 
     public static ArchRule noJavaUtilLogging(String rootPackage) {
-        return noClasses().that().resideInAPackage(rootPackage + "..").should(USE_JAVA_UTIL_LOGGING);
+        return noClasses().that().resideInAPackage(rootPackage + "..").should(USE_JAVA_UTIL_LOGGING)
+                .because("the project logs through one API; use its logger (e.g. SLF4J) instead of java.util.logging");
     }
 
     /** No {@code throw new Exception/RuntimeException/Throwable}: throw something a caller can handle specifically. */
     public static ArchRule noGenericExceptions(String rootPackage) {
-        return noClasses().that().resideInAPackage(rootPackage + "..").should(THROW_GENERIC_EXCEPTIONS);
+        return noClasses().that().resideInAPackage(rootPackage + "..").should(THROW_GENERIC_EXCEPTIONS)
+                .because("callers cannot handle a generic exception specifically; throw a type that names the problem, "
+                        + "e.g. IllegalArgumentException or an exception of your own");
     }
 
     /** {@code java.time} replaced Joda-Time. */

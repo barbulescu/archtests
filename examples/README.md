@@ -7,9 +7,11 @@ in the two build tools people use:
 |---|---|---|
 | [`shop-maven`](shop-maven) | `./mvnw test` | Maven wrapper downloads Maven itself |
 | [`shop-gradle`](shop-gradle) | `./gradlew test` | Gradle wrapper downloads Gradle itself |
+| [`minimal-gradle`](minimal-gradle) | `./gradlew test` | Java only, the rules from Maven Central instead of copied |
 
 Everything is a plain JUnit test in a standard build: the test command is the only one anyone needs.
-Both are standalone projects and require JDK 21+.
+All are standalone projects and require JDK 21+. `minimal-gradle` is the shortest setup: one test class, three
+`@ArchTest` fields and the published rules as a test dependency.
 
 ```
 com.example.shop
@@ -37,9 +39,11 @@ apply them to this project's root package `com.example.shop`; every rule checks 
 
 ## Adopting on an existing code base
 
-* **ArchUnit**: wrap the rule in `FreezingArchRule.freeze(...)`. The first run records existing violations in
+* **ArchUnit**: wrap the rule in `FreezingArchRule.freeze(...)` (or the catalog's `BaselineRules.frozen(...)`, which
+  needs no `archunit.properties`). The first run records existing violations in
   `archunit_store/` (commit it). New violations fail; fixed ones are removed from the store automatically, so
   the baseline can only shrink. `freeze.refreeze=false` in `archunit.properties` stops anyone from quietly
   growing it; re-baselining is a deliberate `-Darchunit.freeze.refreeze=true` (Maven and Gradle alike) and shows up in the diff.
-* **Konsist**: no store. Mark existing offenders with `@Suppress("konsist.<test name>")`. Every exception
-  is visible where it lives and countable with `git grep konsist.`.
+* **Konsist**: no store. Mark existing offenders with `@Suppress("konsist.<rule id>")`, e.g.
+  `@Suppress("konsist.kotlin-immutability")`. Every exception is visible where it lives and countable with
+  `git grep konsist.`.

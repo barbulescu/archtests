@@ -17,6 +17,7 @@ class FileLayoutRulesTest {
         val failure = assertThrows<KoAssertionFailedException> {
             FileLayoutRules.assertSingleDeclarationFilesAreNamedAfterIt(Fixtures.scope("kotlin-file-layout", "invalid"), "fixtures")
         }
+        assertContains(failure.message.orEmpty(), "Assert 'kotlin-file-layout' was violated")
         assertContains(failure.message.orEmpty(), "Utils.kt")
     }
 }

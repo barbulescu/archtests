@@ -28,7 +28,8 @@ Find out, by reading files (do not guess):
 - **Languages**: `src/main/java`, `src/main/kotlin`. Kotlin rules only make sense where Kotlin production code exists.
 - **Test framework**: the rules need JUnit 5 (Jupiter). With only JUnit 4, tell the user and offer to add
   `junit-jupiter` plus `junit-vintage-engine` so existing tests keep running. Stop if they decline.
-- **Java version**: ArchUnit 1.5 needs Java 8+, Konsist needs Kotlin/JVM 11+. Note the version for the snippets.
+- **Java version**: the copied rule sources need Java 11+ (ArchUnit) and Kotlin 2.0+ on JVM 11+ (Konsist); the
+  published jars (`archtests-archunit`, `archtests-konsist`) need Java 17+. Note the version for the snippets.
 - **Root package**: the longest package prefix shared by all production classes, e.g. `com.acme.shop`. Every rule
   is applied to this package and its sub-packages only. If the user wants the rules for part of the code base only
   (one bounded context, one module's packages), use that package as the root.
@@ -69,7 +70,11 @@ For each selected rule group, copy its file from `rules/`:
 - Java: `rules/java/<File>.java` → `src/test/java/<root package path>/architecture/rules/<File>.java`
 - Kotlin: `rules/kotlin/<File>.kt.txt` → `src/test/kotlin/<root package path>/architecture/rules/<File>.kt` (drop `.txt`)
 - detekt: merge `rules/detekt/<file>.yml` into the project's `detekt.yml` (create `config/detekt/detekt.yml` if none)
-  and replace the example root package `com.acme.shop` in its path and patterns.
+  and replace the example root package `com.acme.shop` in the two lines marked `EDIT`: in its path and its patterns.
+  Then check that no `acme` is left in the file: detekt silently checks nothing for a line left unchanged.
+
+`presets` calls other rule groups: copy `LayeredArchitectureRules`, `HexagonalArchitectureRules`, `CycleRules`,
+`CodingRules` and `SpringRules` with it, even if they were not selected on their own.
 
 In every copied source file change only the `package` line to `<root package>.architecture.rules`. Keep the first
 comment line: it identifies the source and lets step 7 find the copies later. Copy rule files byte for byte
@@ -83,10 +88,11 @@ otherwise: rule texts are part of frozen baselines.
    `templates/ArchitectureTest.java` and/or `src/test/kotlin/<root package path>/architecture/KotlinArchitectureTest.kt`
    from `templates/KotlinArchitectureTest.kt.txt`. Replace the `{{…}}` placeholders, keep only the test methods whose
    `// [rule-id]` marker is selected, and remove imports and fields that are no longer used.
-   Keep the test method names from the template unless the user asks otherwise: Konsist suppressions
-   (`@Suppress("konsist.<test method name>")`) refer to them.
-3. Copy `templates/archunit.properties` to `src/test/resources/archunit.properties` if the project has none.
-   Add `archunit_store/` to version control instructions in your summary (it must be committed, not ignored).
+   Test method names are free: Konsist suppressions refer to the rule id (`@Suppress("konsist.kotlin-immutability")`),
+   not to the test.
+3. Copy `templates/archunit.properties` to `src/test/resources/archunit.properties` if the project has none. It
+   documents the baseline settings; `BaselineRules.frozen(...)` works without it, plain `FreezingArchRule.freeze(...)`
+   does not. Add `archunit_store/` to version control instructions in your summary (it must be committed, not ignored).
 
 ## 6. Run the tests and deal with violations
 
@@ -99,10 +105,10 @@ Run only the new tests first (`./mvnw test -Dtest='ArchitectureTest,KotlinArchit
 - **Real violations**: show them grouped by rule, with counts. For each rule, ask the user to choose:
   1. **fix the code** now (only if there are a few and the fix is obvious);
   2. **adjust the rule** if it does not match the intended architecture (e.g. a layer is named differently);
-  3. **record a baseline**. ArchUnit: wrap the rule in `FreezingArchRule.freeze(...)` in `ArchitectureTest`, run once
-     with `-Darchunit.freeze.refreeze=true` to record the existing violations in `archunit_store/`, then run normally.
-     New violations fail; fixed ones leave the store automatically. Konsist: add
-     `@Suppress("konsist.<test method name>")` on each existing offender.
+  3. **record a baseline**. ArchUnit: copy `rules/java/BaselineRules.java` (rule group `baseline`) and wrap the rule
+     in `BaselineRules.frozen(...)` in `ArchitectureTest`. The next run records the existing violations in
+     `archunit_store/` and passes. New violations fail; fixed ones leave the store automatically. Konsist: add
+     `@Suppress("konsist.<rule id>")`, e.g. `@Suppress("konsist.kotlin-immutability")`, on each existing offender.
 
   Never delete or weaken a rule, or widen a package pattern, just to make the build green without the user's say-so.
 
@@ -115,6 +121,10 @@ If the project already contains copied rule files: compare each with the current
 repository's former name: update it to the current header without counting it as a change. Changes the project made itself are not upstream changes: point
 them out and ask before overwriting. Never change a rule's description text silently: for frozen rules that resets
 the baseline. If a text changes, tell the user that the next run needs `-Darchunit.freeze.refreeze=true` and why.
+Konsist copies older than the `RULE_ID` constant named suppressions after the test method
+(`@Suppress("konsist.domain objects are immutable")`). When updating such a copy, rewrite those suppressions to the
+rule id (`git grep '@Suppress("konsist.'` finds them), or ask whether to keep them by passing `testName = "<old test
+name>"` in the test.
 
 ## Summary for the user
 

@@ -5,6 +5,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.Architectures.OnionArchitecture;
 
 import java.util.Map;
+import java.util.TreeMap;
 
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
@@ -21,6 +22,16 @@ public final class HexagonalArchitectureRules {
     }
 
     /**
+     * The domain in {@code domain.model} and {@code domain.service}, application services in {@code application}
+     * below {@code rootPackage}. Same rule, and same rule text, as passing those names.
+     *
+     * @param adapters adapter name to package, e.g. {@code Map.of("persistence", "adapter.persistence")}
+     */
+    public static ArchRule hexagonal(String rootPackage, Map<String, String> adapters) {
+        return hexagonal(rootPackage, "domain.model", "domain.service", "application", adapters);
+    }
+
+    /**
      * @param adapters adapter name to package, e.g. {@code Map.of("persistence", "adapter.persistence")}
      */
     public static ArchRule hexagonal(
@@ -30,9 +41,13 @@ public final class HexagonalArchitectureRules {
                 .domainModels(inside(rootPackage, domainModelPackage))
                 .domainServices(inside(rootPackage, domainServicePackage))
                 .applicationServices(inside(rootPackage, applicationPackage));
-        adapters.forEach((name, subPackage) -> rule.adapter(name, inside(rootPackage, subPackage)));
+        // In name order: Map.of() iterates in a different order on every JVM start, and frozen baselines are keyed
+        // by the rule text, which lists the adapters.
+        new TreeMap<>(adapters).forEach((name, subPackage) -> rule.adapter(name, inside(rootPackage, subPackage)));
         // Empty layers (e.g. no domain services yet) are not a violation.
-        return rule.withOptionalLayers(true);
+        return rule.withOptionalLayers(true)
+                .because("the domain must not depend on technology, and adapters must not depend on each other; "
+                        + "let the adapter implement or call a port (an interface) in the domain or application instead");
     }
 
     private static String inside(String rootPackage, String subPackage) {

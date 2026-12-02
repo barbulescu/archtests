@@ -5,6 +5,7 @@ import {{ROOT_PACKAGE}}.architecture.rules.CycleRules;
 import {{ROOT_PACKAGE}}.architecture.rules.HexagonalArchitectureRules;
 import {{ROOT_PACKAGE}}.architecture.rules.LayeredArchitectureRules;
 import {{ROOT_PACKAGE}}.architecture.rules.NamingRules;
+import {{ROOT_PACKAGE}}.architecture.rules.PresetRules;
 import {{ROOT_PACKAGE}}.architecture.rules.SpringRules;
 import {{ROOT_PACKAGE}}.architecture.rules.TestPresenceRules;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -18,8 +19,8 @@ import java.util.Map;
  * The architecture rules of this project. ArchUnit reads compiled bytecode, so the rules cover Java and Kotlin.
  * Rule sources are in {@code architecture/rules/}, copied from github.com/barbulescu/archtests.
  *
- * <p>To tolerate existing violations of a rule, wrap it in {@code FreezingArchRule.freeze(...)} and record them once
- * with {@code -Darchunit.freeze.refreeze=true}: they go to {@code archunit_store/} (commit it), new ones still fail.
+ * <p>To tolerate existing violations of a rule, wrap it in {@code BaselineRules.frozen(...)}: the next run records them
+ * in {@code archunit_store/} (commit it), new ones still fail.
  */
 class ArchitectureTest {
 
@@ -33,7 +34,13 @@ class ArchitectureTest {
     // [test-presence] needs production AND test classes.
     private static final JavaClasses PRODUCTION_AND_TESTS = new ClassFileImporter().importPackages(ROOT_PACKAGE);
 
-    // [layers]
+    // [presets] one of PresetRules' methods, instead of the separate tests for the rules it combines
+    @Test
+    void architecture_is_respected() {
+        PresetRules.springLayeredApplication(ROOT_PACKAGE).check(PRODUCTION);
+    }
+
+    // [layers] with the conventional package names, call webApplicationDomainInfrastructure(ROOT_PACKAGE) instead
     @Test
     void layers_are_respected() {
         LayeredArchitectureRules.webApplicationDomainInfrastructure(
@@ -41,7 +48,7 @@ class ArchitectureTest {
                 .check(PRODUCTION);
     }
 
-    // [hexagonal]
+    // [hexagonal] with domain.model, domain.service and application, call hexagonal(ROOT_PACKAGE, Map.of(...)) instead
     @Test
     void hexagonal_architecture_is_respected() {
         HexagonalArchitectureRules.hexagonal(

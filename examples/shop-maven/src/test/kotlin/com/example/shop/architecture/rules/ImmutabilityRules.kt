@@ -12,6 +12,12 @@ import com.lemonappdev.konsist.api.verify.assertFalse
  */
 object ImmutabilityRules {
 
+    /**
+     * Names the rule in failure messages, and in suppressions: `@Suppress("konsist.kotlin-immutability")` on an existing
+     * offender. It does not change when a test is renamed. Pass another `testName` to tell several uses apart.
+     */
+    const val RULE_ID = "kotlin-immutability"
+
     private val MUTABLE_TYPES = Regex("""^(kotlin\.collections\.)?(Mutable\w*|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet)\b""")
     private val MUTABLE_FACTORIES = Regex("""^(mutable\w*Of|arrayListOf|hashMapOf|hashSetOf|linkedMapOf|linkedSetOf)\b""")
 
@@ -21,9 +27,9 @@ object ImmutabilityRules {
      * Leave [subPackage] empty for the whole root package.
      * Covers top-level properties, constructor properties and class, object and interface bodies.
      *
-     * Existing offenders can be marked with `@Suppress("konsist.<name of the calling test>")`.
+     * Existing offenders can be marked with `@Suppress("konsist.kotlin-immutability")`.
      */
-    fun assertImmutable(scope: KoScope, rootPackage: String, subPackage: String = "", testName: String = callingTestName()) {
+    fun assertImmutable(scope: KoScope, rootPackage: String, subPackage: String = "", testName: String = RULE_ID) {
         val files = scope.files.withPackage(inside(rootPackage, subPackage))
         val properties = files.flatMap { file ->
             file.properties(includeNested = false) +
@@ -39,11 +45,4 @@ object ImmutabilityRules {
 
     private fun inside(rootPackage: String, subPackage: String) =
         if (subPackage.isEmpty()) "$rootPackage.." else "$rootPackage.$subPackage.."
-
-    /** Konsist finds the test name at a fixed stack depth, which a helper function shifts; pass it on explicitly. */
-    private fun callingTestName(): String = StackWalker.getInstance().walk { frames ->
-        frames.map { it.className to it.methodName }
-            .filter { (className, _) -> className != ImmutabilityRules::class.java.name && !className.startsWith(ImmutabilityRules::class.java.name + "$") }
-            .findFirst().get().second
-    }
 }
