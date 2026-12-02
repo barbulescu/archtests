@@ -1,7 +1,8 @@
 # Architecture tests with ArchUnit, Konsist and detekt
 
 A tested catalog of architecture rules, an agent skill that picks the ones that fit a project and adds them, and a
-scanner that measures coupling in already-built projects.
+scanner that measures coupling in already-built projects. The [rule catalog](skills/architecture-tests/references/catalog.md)
+lists every rule, when it fits, how to call it and what its failures look like.
 
 ```
 .
