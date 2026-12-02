@@ -12,7 +12,8 @@ scanner that measures coupling in already-built projects.
 │   └── architecture-tests agent skill: inspects a project, recommends rules, copies them in, generates the tests
 ├── examples
 │   ├── shop-maven         example project (Java + Kotlin domain) set up by the skill, Maven build
-│   └── shop-gradle        the same example, Gradle build
+│   ├── shop-gradle        the same example, Gradle build
+│   └── minimal-gradle     the rules from Maven Central instead of copied, in one test class
 └── presentation           live-demo runbook, scenarios and demo.sh
 ```
 

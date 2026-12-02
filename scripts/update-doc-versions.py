@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = ["README.md", "java-arch-tests/README.md", "kotlin-arch-tests/README.md", "coupling-scanner/README.md"]
+DOCS = ["README.md", "java-arch-tests/README.md", "kotlin-arch-tests/README.md", "coupling-scanner/README.md",
+        # The example that uses the published rules builds against the latest release.
+        "examples/minimal-gradle/build.gradle.kts", "examples/minimal-gradle/README.md"]
 VERSION = r"\d+\.\d+\.\d+"
 PATTERNS = [
     # <artifactId>archtests-archunit</artifactId> followed by <version>
