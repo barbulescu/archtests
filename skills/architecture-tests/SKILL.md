@@ -89,8 +89,9 @@ otherwise: rule texts are part of frozen baselines.
    `// [rule-id]` marker is selected, and remove imports and fields that are no longer used.
    Keep the test method names from the template unless the user asks otherwise: Konsist suppressions
    (`@Suppress("konsist.<test method name>")`) refer to them.
-3. Copy `templates/archunit.properties` to `src/test/resources/archunit.properties` if the project has none.
-   Add `archunit_store/` to version control instructions in your summary (it must be committed, not ignored).
+3. Copy `templates/archunit.properties` to `src/test/resources/archunit.properties` if the project has none. It
+   documents the baseline settings; `BaselineRules.frozen(...)` works without it, plain `FreezingArchRule.freeze(...)`
+   does not. Add `archunit_store/` to version control instructions in your summary (it must be committed, not ignored).
 
 ## 6. Run the tests and deal with violations
 
@@ -103,9 +104,9 @@ Run only the new tests first (`./mvnw test -Dtest='ArchitectureTest,KotlinArchit
 - **Real violations**: show them grouped by rule, with counts. For each rule, ask the user to choose:
   1. **fix the code** now (only if there are a few and the fix is obvious);
   2. **adjust the rule** if it does not match the intended architecture (e.g. a layer is named differently);
-  3. **record a baseline**. ArchUnit: wrap the rule in `FreezingArchRule.freeze(...)` in `ArchitectureTest`, run once
-     with `-Darchunit.freeze.refreeze=true` to record the existing violations in `archunit_store/`, then run normally.
-     New violations fail; fixed ones leave the store automatically. Konsist: add
+  3. **record a baseline**. ArchUnit: copy `rules/java/BaselineRules.java` (rule group `baseline`) and wrap the rule
+     in `BaselineRules.frozen(...)` in `ArchitectureTest`. The next run records the existing violations in
+     `archunit_store/` and passes. New violations fail; fixed ones leave the store automatically. Konsist: add
      `@Suppress("konsist.<test method name>")` on each existing offender.
 
   Never delete or weaken a rule, or widen a package pattern, just to make the build green without the user's say-so.

@@ -68,6 +68,9 @@ class ArchitectureTest {
 }
 ```
 
+On an existing code base, wrap the rule in `BaselineRules.frozen(...)`: the first run records today's violations in
+`archunit_store/` (commit it) and passes, and from then on only new violations fail.
+
 The other rules, and when each fits, are in the [catalog](skills/architecture-tests/references/catalog.md).
 
 ## Measuring coupling across projects

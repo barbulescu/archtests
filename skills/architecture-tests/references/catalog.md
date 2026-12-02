@@ -17,6 +17,7 @@ the root (generated code, a vendored library, another module's packages on the c
 | Id | Tool | File | Catches | Recommend when |
 |---|---|---|---|---|
 | `presets` | ArchUnit | `java/PresetRules.java` | everything the rules it combines catch, in one test | a new or small project whose packages follow the conventional names; needs the files of the groups it combines |
+| `baseline` | ArchUnit | `java/BaselineRules.java` | nothing itself: records a rule's existing violations so only new ones fail | a rule has violations the user wants to fix later (step 6) |
 | `layers` | ArchUnit | `java/LayeredArchitectureRules.java` | web, application, domain and infrastructure packages depending in the wrong direction | packages named like web/application/domain/infrastructure exist |
 | `hexagonal` | ArchUnit | `java/HexagonalArchitectureRules.java` | domain depending outwards, adapters depending on each other | `adapter(s)`/`port(s)` packages, or `domain.model` + `domain.service` |
 | `cycles` | ArchUnit | `java/CycleRules.java` | dependency cycles between the top-level packages | always (two or more top-level packages) |
@@ -48,6 +49,18 @@ conventional package names (`web`/`application`/`domain`/`infrastructure`, or `d
 when only some of the rules fit, or when existing violations should get separate baselines.
 Copy `LayeredArchitectureRules`/`HexagonalArchitectureRules`, `CycleRules`, `CodingRules` and `SpringRules` with it:
 it calls them.
+
+### `baseline`
+
+```java
+BaselineRules.frozen(CycleRules.noCyclesBetweenTopLevelPackages("com.acme.shop")).check(PRODUCTION);
+```
+
+ArchUnit's `FreezingArchRule`, configured so it needs no `archunit.properties`: the first run records the rule's
+violations in `archunit_store/` (commit it) and passes, later runs fail only on new violations, and fixed ones
+leave the store. Settings in `archunit.properties` or `-Darchunit.freeze...` still win. The store is keyed by the
+rule text: a changed text starts a new record. Re-recording on purpose is `-Darchunit.freeze.refreeze=true`, which
+Gradle passes to the tests only when the build forwards it (see `build-setup.md`).
 
 ### `layers`
 

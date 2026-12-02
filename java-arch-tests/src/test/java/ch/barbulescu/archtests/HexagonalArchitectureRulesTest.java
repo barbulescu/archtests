@@ -10,6 +10,7 @@ import static ch.barbulescu.archtests.Fixtures.assertViolates;
 import static ch.barbulescu.archtests.Fixtures.classes;
 import static ch.barbulescu.archtests.Fixtures.pkg;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HexagonalArchitectureRulesTest {
 
@@ -41,5 +42,17 @@ class HexagonalArchitectureRulesTest {
                 HexagonalArchitectureRules.hexagonal("com.acme.shop", ADAPTERS).getDescription());
         assertViolates(HexagonalArchitectureRules.hexagonal(pkg("hexagonal", "invalid"), ADAPTERS),
                 classes("hexagonal", "invalid"), "OrderResource");
+    }
+
+    /** Projects freeze this rule, and the freeze store is keyed by the rule text, which lists the adapters. */
+    @Test
+    void adapters_are_listed_in_name_order() {
+        String description = HexagonalArchitectureRules.hexagonal("com.acme.shop",
+                Map.of("web", "adapter.web", "persistence", "adapter.persistence", "messaging", "adapter.messaging"))
+                .getDescription();
+        int messaging = description.indexOf("adapter 'messaging'");
+        int persistence = description.indexOf("adapter 'persistence'");
+        int web = description.indexOf("adapter 'web'");
+        assertTrue(messaging >= 0 && messaging < persistence && persistence < web, description);
     }
 }

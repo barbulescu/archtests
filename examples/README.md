@@ -37,7 +37,8 @@ apply them to this project's root package `com.example.shop`; every rule checks 
 
 ## Adopting on an existing code base
 
-* **ArchUnit**: wrap the rule in `FreezingArchRule.freeze(...)`. The first run records existing violations in
+* **ArchUnit**: wrap the rule in `FreezingArchRule.freeze(...)` (or the catalog's `BaselineRules.frozen(...)`, which
+  needs no `archunit.properties`). The first run records existing violations in
   `archunit_store/` (commit it). New violations fail; fixed ones are removed from the store automatically, so
   the baseline can only shrink. `freeze.refreeze=false` in `archunit.properties` stops anyone from quietly
   growing it; re-baselining is a deliberate `-Darchunit.freeze.refreeze=true` (Maven and Gradle alike) and shows up in the diff.

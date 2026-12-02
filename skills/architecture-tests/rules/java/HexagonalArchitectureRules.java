@@ -5,6 +5,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.Architectures.OnionArchitecture;
 
 import java.util.Map;
+import java.util.TreeMap;
 
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
@@ -40,7 +41,9 @@ public final class HexagonalArchitectureRules {
                 .domainModels(inside(rootPackage, domainModelPackage))
                 .domainServices(inside(rootPackage, domainServicePackage))
                 .applicationServices(inside(rootPackage, applicationPackage));
-        adapters.forEach((name, subPackage) -> rule.adapter(name, inside(rootPackage, subPackage)));
+        // In name order: Map.of() iterates in a different order on every JVM start, and frozen baselines are keyed
+        // by the rule text, which lists the adapters.
+        new TreeMap<>(adapters).forEach((name, subPackage) -> rule.adapter(name, inside(rootPackage, subPackage)));
         // Empty layers (e.g. no domain services yet) are not a violation.
         return rule.withOptionalLayers(true);
     }
