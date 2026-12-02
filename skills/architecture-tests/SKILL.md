@@ -70,7 +70,8 @@ For each selected rule group, copy its file from `rules/`:
 - Java: `rules/java/<File>.java` → `src/test/java/<root package path>/architecture/rules/<File>.java`
 - Kotlin: `rules/kotlin/<File>.kt.txt` → `src/test/kotlin/<root package path>/architecture/rules/<File>.kt` (drop `.txt`)
 - detekt: merge `rules/detekt/<file>.yml` into the project's `detekt.yml` (create `config/detekt/detekt.yml` if none)
-  and replace the example root package `com.acme.shop` in its path and patterns.
+  and replace the example root package `com.acme.shop` in the two lines marked `EDIT`: in its path and its patterns.
+  Then check that no `acme` is left in the file: detekt silently checks nothing for a line left unchanged.
 
 `presets` calls other rule groups: copy `LayeredArchitectureRules`, `HexagonalArchitectureRules`, `CycleRules`,
 `CodingRules` and `SpringRules` with it, even if they were not selected on their own.

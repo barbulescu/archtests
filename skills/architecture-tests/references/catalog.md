@@ -168,7 +168,8 @@ Kotlin coding convention. Files with several top-level classes are ignored.
 ### `detekt-domain-imports`
 
 A `ForbiddenImport` configuration limited to the domain package below the root package. Merge into `detekt.yml`
-(see `build-setup.md`) and replace the example root `com.acme.shop` in both places: as a directory path in
+(see `build-setup.md`) and replace the example root `com.acme.shop` in both lines marked `EDIT`; detekt reports
+nothing for a line left unchanged, so check that no `acme` remains: as a directory path in
 `includes` (detekt matches file paths; Kotlin projects may omit the root package from their directories, so use the
 real source path) and as a package in `forbiddenPatterns`. detekt has one `ForbiddenImport` configuration per project, so merge with an existing one.
 Gradle only: detekt has no official Maven plugin. Overlaps with `layers` and `kotlin-framework-free` on purpose:

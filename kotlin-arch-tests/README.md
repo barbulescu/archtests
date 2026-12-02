@@ -5,6 +5,9 @@ and detekt configuration fragments in `src/main/resources/detekt/` (run by detek
 
 The [`architecture-tests` skill](../skills/architecture-tests/SKILL.md) copies the files a project selects;
 projects can instead depend on the published `ch.barbulescu.archtests:archtests-konsist:0.2.0`. Fixtures are uncompiled sources in `src/test/fixtures/<group>/<variant>/`.
+A detekt fragment is merged into the project's `detekt.yml` by hand: replace the example root package
+`com.acme.shop` in the lines marked `EDIT`, then check that `grep -n acme detekt.yml` prints nothing. detekt reports
+no error for a line left unchanged; the rule then silently checks less.
 The detekt fragments are tested by running the detekt CLI in a separate JVM: detekt 1.23 bundles its own Kotlin
 compiler, which would clash with this build's.
 
