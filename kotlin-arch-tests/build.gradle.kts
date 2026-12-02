@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+
 // Reusable Kotlin source-level rules: Konsist checks (run as tests) and detekt config fragments (run by detekt).
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -6,6 +9,18 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    // Usable from projects on Java 17 or newer with Kotlin 2.0 or newer, not only in this build's versions.
+    // CI runs the tests on Java 17 as well.
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+        apiVersion = KotlinVersion.KOTLIN_2_0
+        languageVersion = KotlinVersion.KOTLIN_2_0
+    }
+    coreLibrariesVersion = "2.0.21"
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 17
 }
 
 // detekt 1.23 bundles its own Kotlin compiler (2.0.x), which clashes with this build's Kotlin and Konsist's.

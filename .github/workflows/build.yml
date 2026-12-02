@@ -27,9 +27,14 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          # The libraries compile for Java 17; the build itself runs on 21, the last one listed.
+          java-version: |
+            17
+            21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew build bundleSkill
+      - name: Tests on Java 17
+        run: ./gradlew test -PtestJavaVersion=17 -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64
       - name: Skill bundle is up to date
         run: |
           if [ -n "$(git status --porcelain -- skills/)" ]; then

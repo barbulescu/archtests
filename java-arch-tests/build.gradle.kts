@@ -8,6 +8,11 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
+// Usable from projects on Java 17 or newer, not only on this build's JDK. CI runs the tests on 17 as well.
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 17
+}
+
 dependencies {
     // Consumers write their own ArchUnit tests on top of these rules, so ArchUnit is part of the API.
     api(libs.archunit)

@@ -16,6 +16,19 @@ providers.gradleProperty("releaseVersion").orNull?.let { releaseVersion ->
     subprojects { version = releaseVersion }
 }
 
+// The libraries compile for Java 17 but this build runs on 21. To check they really work on an older JDK, run the
+// tests on it: ./gradlew test -PtestJavaVersion=17 (CI does). Gradle looks for that JDK among the installed ones.
+providers.gradleProperty("testJavaVersion").orNull?.let { testJavaVersion ->
+    subprojects {
+        plugins.withId("java") {
+            val toolchains = extensions.getByType<JavaToolchainService>()
+            tasks.withType<Test>().configureEach {
+                javaLauncher = toolchains.launcherFor { languageVersion = JavaLanguageVersion.of(testJavaVersion) }
+            }
+        }
+    }
+}
+
 // What both published libraries share. Each module sets its own artifactId, name and description.
 subprojects {
     plugins.withId("com.vanniktech.maven.publish") {

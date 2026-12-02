@@ -28,7 +28,8 @@ Find out, by reading files (do not guess):
 - **Languages**: `src/main/java`, `src/main/kotlin`. Kotlin rules only make sense where Kotlin production code exists.
 - **Test framework**: the rules need JUnit 5 (Jupiter). With only JUnit 4, tell the user and offer to add
   `junit-jupiter` plus `junit-vintage-engine` so existing tests keep running. Stop if they decline.
-- **Java version**: ArchUnit 1.5 needs Java 8+, Konsist needs Kotlin/JVM 11+. Note the version for the snippets.
+- **Java version**: the copied rule sources need Java 11+ (ArchUnit) and Kotlin 2.0+ on JVM 11+ (Konsist); the
+  published jars (`archtests-archunit`, `archtests-konsist`) need Java 17+. Note the version for the snippets.
 - **Root package**: the longest package prefix shared by all production classes, e.g. `com.acme.shop`. Every rule
   is applied to this package and its sub-packages only. If the user wants the rules for part of the code base only
   (one bounded context, one module's packages), use that package as the root.

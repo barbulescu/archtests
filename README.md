@@ -29,8 +29,8 @@ The skill works in GitHub Copilot (VS Code agent mode, Copilot CLI, cloud agent)
 
 Then ask the agent to "add architecture tests". It copies the selected rule sources into your project's test
 sources, where the copied code is yours to edit. Re-running it later compares your copies with the current
-catalog. If you would rather depend on the rules than copy them, they are also published to Maven Central.
-Add them to the test classpath only:
+catalog. If you would rather depend on the rules than copy them, they are also published to Maven Central
+(they run on Java 17 or newer, and Kotlin 2.0 or newer for the Konsist rules). Add them to the test classpath only:
 
 ```xml
 <dependency>
@@ -84,7 +84,8 @@ coming back with the cycle rules from the catalog (`CycleRules`, frozen with `Fr
 Every rule takes a root package and checks only that package and its sub-packages; other package parameters are
 relative to it (`"web"` is `<root>.web..`). Each rule's tests include fixtures outside the root that must be ignored.
 
-`./gradlew build` runs every rule against its fixtures, and the scanner's tests (JDK 21+). After changing a rule, run
+`./gradlew build` runs every rule against its fixtures, and the scanner's tests (JDK 21+). The libraries compile
+for Java 17: `./gradlew test -PtestJavaVersion=17` runs the tests on an installed JDK 17, as CI does. After changing a rule, run
 `./gradlew bundleSkill` to refresh the skill's copy in `skills/architecture-tests/rules/`; CI fails if it is stale.
 The examples are standalone projects: `cd examples/shop-maven && ./mvnw test`, or `cd examples/shop-gradle && ./gradlew test`.
 
