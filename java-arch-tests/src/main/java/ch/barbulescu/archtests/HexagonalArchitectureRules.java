@@ -45,7 +45,9 @@ public final class HexagonalArchitectureRules {
         // by the rule text, which lists the adapters.
         new TreeMap<>(adapters).forEach((name, subPackage) -> rule.adapter(name, inside(rootPackage, subPackage)));
         // Empty layers (e.g. no domain services yet) are not a violation.
-        return rule.withOptionalLayers(true);
+        return rule.withOptionalLayers(true)
+                .because("the domain must not depend on technology, and adapters must not depend on each other; "
+                        + "let the adapter implement or call a port (an interface) in the domain or application instead");
     }
 
     private static String inside(String rootPackage, String subPackage) {

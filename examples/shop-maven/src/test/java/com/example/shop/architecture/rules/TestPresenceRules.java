@@ -31,7 +31,8 @@ public final class TestPresenceRules {
         String packagePattern = subPackage.isEmpty() ? rootPackage + ".." : rootPackage + "." + subPackage + "..";
         return classes().that().resideInAPackage(packagePattern).and().haveSimpleNameEndingWith(simpleNameSuffix)
                 .and().areTopLevelClasses()
-                .should(haveATestClassIn(productionAndTestClasses));
+                .should(haveATestClassIn(productionAndTestClasses))
+                .because("a missing test is easy to overlook in review; add one named after the class");
     }
 
     private static ArchCondition<JavaClass> haveATestClassIn(JavaClasses allClasses) {

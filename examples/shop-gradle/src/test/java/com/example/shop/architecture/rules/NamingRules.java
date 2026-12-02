@@ -17,7 +17,9 @@ public final class NamingRules {
      */
     public static ArchRule classesWithSuffixResideIn(String rootPackage, String simpleNameSuffix, String subPackage) {
         return classes().that().resideInAPackage(rootPackage + "..").and().haveSimpleNameEndingWith(simpleNameSuffix)
-                .should().resideInAPackage(inside(rootPackage, subPackage));
+                .should().resideInAPackage(inside(rootPackage, subPackage))
+                .because("the name promises a role that lives in that package; move the class there, or rename it if it "
+                        + "has another role");
     }
 
     private static String inside(String rootPackage, String subPackage) {
