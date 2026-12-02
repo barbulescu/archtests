@@ -8,6 +8,7 @@ projects can instead depend on the published `ch.barbulescu.archtests:archtests-
 The detekt fragments are tested by running the detekt CLI in a separate JVM: detekt 1.23 bundles its own Kotlin
 compiler, which would clash with this build's.
 
-Konsist finds the calling test's name at a fixed stack depth, which a helper function shifts. Each rule therefore
-works out its caller's name itself and passes it on, so `@Suppress("konsist.<test name>")` and the failure
-messages refer to the project's test method.
+Each Konsist rule passes a fixed id (`RULE_ID`, the rule group's name) to Konsist as the test name. Failure messages
+show it, and existing offenders are suppressed with it: `@Suppress("konsist.kotlin-immutability")`. Renaming a test
+therefore keeps its suppressions. Without it, Konsist would look for the test name at a fixed stack depth, which
+the rule's own function shifts.

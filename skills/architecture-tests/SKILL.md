@@ -87,8 +87,8 @@ otherwise: rule texts are part of frozen baselines.
    `templates/ArchitectureTest.java` and/or `src/test/kotlin/<root package path>/architecture/KotlinArchitectureTest.kt`
    from `templates/KotlinArchitectureTest.kt.txt`. Replace the `{{…}}` placeholders, keep only the test methods whose
    `// [rule-id]` marker is selected, and remove imports and fields that are no longer used.
-   Keep the test method names from the template unless the user asks otherwise: Konsist suppressions
-   (`@Suppress("konsist.<test method name>")`) refer to them.
+   Test method names are free: Konsist suppressions refer to the rule id (`@Suppress("konsist.kotlin-immutability")`),
+   not to the test.
 3. Copy `templates/archunit.properties` to `src/test/resources/archunit.properties` if the project has none. It
    documents the baseline settings; `BaselineRules.frozen(...)` works without it, plain `FreezingArchRule.freeze(...)`
    does not. Add `archunit_store/` to version control instructions in your summary (it must be committed, not ignored).
@@ -107,7 +107,7 @@ Run only the new tests first (`./mvnw test -Dtest='ArchitectureTest,KotlinArchit
   3. **record a baseline**. ArchUnit: copy `rules/java/BaselineRules.java` (rule group `baseline`) and wrap the rule
      in `BaselineRules.frozen(...)` in `ArchitectureTest`. The next run records the existing violations in
      `archunit_store/` and passes. New violations fail; fixed ones leave the store automatically. Konsist: add
-     `@Suppress("konsist.<test method name>")` on each existing offender.
+     `@Suppress("konsist.<rule id>")`, e.g. `@Suppress("konsist.kotlin-immutability")`, on each existing offender.
 
   Never delete or weaken a rule, or widen a package pattern, just to make the build green without the user's say-so.
 
@@ -120,6 +120,10 @@ If the project already contains copied rule files: compare each with the current
 repository's former name: update it to the current header without counting it as a change. Changes the project made itself are not upstream changes: point
 them out and ask before overwriting. Never change a rule's description text silently: for frozen rules that resets
 the baseline. If a text changes, tell the user that the next run needs `-Darchunit.freeze.refreeze=true` and why.
+Konsist copies older than the `RULE_ID` constant named suppressions after the test method
+(`@Suppress("konsist.domain objects are immutable")`). When updating such a copy, rewrite those suppressions to the
+rule id (`git grep '@Suppress("konsist.'` finds them), or ask whether to keep them by passing `testName = "<old test
+name>"` in the test.
 
 ## Summary for the user
 

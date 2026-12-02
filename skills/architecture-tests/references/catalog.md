@@ -145,7 +145,8 @@ ImmutabilityRules.assertImmutable(production, "com.acme.shop", "domain")
 
 No `var`, no `Mutable*`/`ArrayList`/`HashMap`-style types, no `mutableListOf()`-style initialisers, in top-level,
 constructor, class, object and interface properties of the package. Local variables are fine.
-Existing offenders: `@Suppress("konsist.<test method name>")`.
+Existing offenders: `@Suppress("konsist.kotlin-immutability")`. Every Konsist rule has such an id (`RULE_ID`), also
+shown in its failure message; pass `testName` to tell several uses of a rule apart.
 
 ### `kotlin-framework-free`
 

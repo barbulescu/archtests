@@ -42,5 +42,6 @@ apply them to this project's root package `com.example.shop`; every rule checks 
   `archunit_store/` (commit it). New violations fail; fixed ones are removed from the store automatically, so
   the baseline can only shrink. `freeze.refreeze=false` in `archunit.properties` stops anyone from quietly
   growing it; re-baselining is a deliberate `-Darchunit.freeze.refreeze=true` (Maven and Gradle alike) and shows up in the diff.
-* **Konsist**: no store. Mark existing offenders with `@Suppress("konsist.<test name>")`. Every exception
-  is visible where it lives and countable with `git grep konsist.`.
+* **Konsist**: no store. Mark existing offenders with `@Suppress("konsist.<rule id>")`, e.g.
+  `@Suppress("konsist.kotlin-immutability")`. Every exception is visible where it lives and countable with
+  `git grep konsist.`.

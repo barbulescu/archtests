@@ -19,7 +19,7 @@ class FrameworkFreeRulesTest {
             FrameworkFreeRules.assertNoImports(Fixtures.scope("kotlin-framework-free", "invalid"), "fixtures", "domain")
         }
         val message = failure.message.orEmpty()
-        assertContains(message, "was violated (2 times)")
+        assertContains(message, "Assert 'kotlin-framework-free' was violated (2 times)")
         assertContains(message, "jakarta.persistence.Entity")
         assertContains(message, "org.springframework.stereotype.Component")
         assertFalse("RestController" in message)

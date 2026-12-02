@@ -8,6 +8,12 @@ import com.lemonappdev.konsist.api.verify.assertFalse
 /** Code that is meant to outlive frameworks (typically the domain) must not import them. */
 object FrameworkFreeRules {
 
+    /**
+     * Names the rule in failure messages, and in suppressions: `@Suppress("konsist.kotlin-framework-free")` on an existing
+     * offender. It does not change when a test is renamed. Pass another `testName` to tell several uses apart.
+     */
+    const val RULE_ID = "kotlin-framework-free"
+
     val COMMON_FRAMEWORKS = listOf("org.springframework.", "jakarta.", "javax.persistence.", "io.micronaut.", "io.quarkus.")
 
     /**
@@ -20,7 +26,7 @@ object FrameworkFreeRules {
         rootPackage: String,
         subPackage: String = "",
         forbiddenPrefixes: List<String> = COMMON_FRAMEWORKS,
-        testName: String = callingTestName(),
+        testName: String = RULE_ID,
     ) {
         scope.files.withPackage(inside(rootPackage, subPackage)).flatMap { it.imports }
             .assertFalse(testName = testName) { import -> forbiddenPrefixes.any { import.name.startsWith(it) } }
@@ -28,11 +34,4 @@ object FrameworkFreeRules {
 
     private fun inside(rootPackage: String, subPackage: String) =
         if (subPackage.isEmpty()) "$rootPackage.." else "$rootPackage.$subPackage.."
-
-    /** Konsist finds the test name at a fixed stack depth, which a helper function shifts; pass it on explicitly. */
-    private fun callingTestName(): String = StackWalker.getInstance().walk { frames ->
-        frames.map { it.className to it.methodName }
-            .filter { (className, _) -> className != FrameworkFreeRules::class.java.name && !className.startsWith(FrameworkFreeRules::class.java.name + "$") }
-            .findFirst().get().second
-    }
 }

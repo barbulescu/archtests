@@ -1,6 +1,6 @@
 package fixtures.domain
 
 class LegacyCart {
-    @Suppress("konsist.existing offenders can be suppressed")
+    @Suppress("konsist.kotlin-immutability")
     var items: MutableList<String> = mutableListOf()
 }

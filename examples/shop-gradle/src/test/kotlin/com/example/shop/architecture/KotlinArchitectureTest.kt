@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test
  * Rules about how the Kotlin code is written, which only a source-level tool can check. Dependencies between
  * packages, Java and Kotlin alike, are checked by the ArchUnit rules in ArchitectureTest.
  *
- * Existing offenders can be marked with @Suppress("konsist.<test method name>"), e.g.
- * @Suppress("konsist.domain objects are immutable"). Rename a test and its suppressions stop matching.
+ * Existing offenders can be marked with @Suppress("konsist.<rule id>"), e.g. @Suppress("konsist.kotlin-immutability").
+ * The id is the rule's, not the test's: renaming a test keeps its suppressions.
  */
 class KotlinArchitectureTest {
 
