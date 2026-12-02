@@ -33,7 +33,7 @@ class ArchitectureTest {
     // [test-presence] needs production AND test classes.
     private static final JavaClasses PRODUCTION_AND_TESTS = new ClassFileImporter().importPackages(ROOT_PACKAGE);
 
-    // [layers]
+    // [layers] with the conventional package names, call webApplicationDomainInfrastructure(ROOT_PACKAGE) instead
     @Test
     void layers_are_respected() {
         LayeredArchitectureRules.webApplicationDomainInfrastructure(
@@ -41,7 +41,7 @@ class ArchitectureTest {
                 .check(PRODUCTION);
     }
 
-    // [hexagonal]
+    // [hexagonal] with domain.model, domain.service and application, call hexagonal(ROOT_PACKAGE, Map.of(...)) instead
     @Test
     void hexagonal_architecture_is_respected() {
         HexagonalArchitectureRules.hexagonal(

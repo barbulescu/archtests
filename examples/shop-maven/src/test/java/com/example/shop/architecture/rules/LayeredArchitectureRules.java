@@ -19,6 +19,14 @@ public final class LayeredArchitectureRules {
     }
 
     /**
+     * The layers in the conventional packages {@code web}, {@code application}, {@code domain} and
+     * {@code infrastructure} below {@code rootPackage}. Same rule, and same rule text, as passing those names.
+     */
+    public static ArchRule webApplicationDomainInfrastructure(String rootPackage) {
+        return webApplicationDomainInfrastructure(rootPackage, "web", "application", "domain", "infrastructure");
+    }
+
+    /**
      * Layer packages are relative to {@code rootPackage}: {@code ("com.acme.shop", "web", ...)} means
      * {@code com.acme.shop.web} and its sub-packages. Only classes below {@code rootPackage} are checked.
      */

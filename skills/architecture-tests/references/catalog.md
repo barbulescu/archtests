@@ -33,7 +33,8 @@ the root (generated code, a vendored library, another module's packages on the c
 ### `layers`
 
 ```java
-LayeredArchitectureRules.webApplicationDomainInfrastructure("com.acme.shop", "web", "application", "domain", "infrastructure")
+LayeredArchitectureRules.webApplicationDomainInfrastructure("com.acme.shop")   // web, application, domain, infrastructure
+LayeredArchitectureRules.webApplicationDomainInfrastructure("com.acme.shop", "api", "usecase", "model", "persistence")
 ```
 
 Web may use application and domain; application may use domain; infrastructure implements domain ports; nothing
@@ -41,16 +42,18 @@ uses web or infrastructure. A class outside every layer (the main class, a Sprin
 package) is the composition root and may use everything. For a different layering, start from
 `LayeredArchitectureRules.layers()` and add `.layer(...).definedBy("com.acme.shop.x..")`/`.whereLayer(...)` calls
 in the test; layers defined below the root package limit the rule to it.
-Parameters: the root package and the four layer sub-packages. The rule text (with `because`) is stable: frozen baselines depend on it.
+Parameters: the root package and the four layer sub-packages, which default to the conventional names. The rule text (with `because`) is stable: frozen baselines depend on it.
 
 ### `hexagonal`
 
 ```java
-HexagonalArchitectureRules.hexagonal("com.acme.shop", "domain.model", "domain.service", "application",
+HexagonalArchitectureRules.hexagonal("com.acme.shop",   // domain.model, domain.service, application
         Map.of("rest", "adapter.rest", "persistence", "adapter.persistence"))
+HexagonalArchitectureRules.hexagonal("com.acme.shop", "core.model", "core.service", "app", Map.of(...))
 ```
 
-Parameters: the root package; domain model, domain service and application sub-packages; one entry per adapter. Empty layers are allowed.
+Parameters: the root package; domain model, domain service and application sub-packages, which default to
+`domain.model`, `domain.service` and `application`; one entry per adapter. Empty layers are allowed.
 Do not select together with `layers` for the same packages.
 
 ### `cycles`

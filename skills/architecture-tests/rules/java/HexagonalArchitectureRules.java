@@ -21,6 +21,16 @@ public final class HexagonalArchitectureRules {
     }
 
     /**
+     * The domain in {@code domain.model} and {@code domain.service}, application services in {@code application}
+     * below {@code rootPackage}. Same rule, and same rule text, as passing those names.
+     *
+     * @param adapters adapter name to package, e.g. {@code Map.of("persistence", "adapter.persistence")}
+     */
+    public static ArchRule hexagonal(String rootPackage, Map<String, String> adapters) {
+        return hexagonal(rootPackage, "domain.model", "domain.service", "application", adapters);
+    }
+
+    /**
      * @param adapters adapter name to package, e.g. {@code Map.of("persistence", "adapter.persistence")}
      */
     public static ArchRule hexagonal(
